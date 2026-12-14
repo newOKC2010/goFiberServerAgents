@@ -1,0 +1,14 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: query-server
+    container_name: query-server
+    restart: unless-stopped
+    volumes:
+      - ./.env_server:/app/.env_server:ro
+    ports:
+      - "${PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # ให้ต่อ DB บน host ได้
