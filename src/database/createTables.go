@@ -38,6 +38,34 @@ func CreateTables(db *pgxpool.Pool) error {
 		updated_at TIMESTAMPTZ DEFAULT NOW(),
 		PRIMARY KEY (hosp_code, report_id)
 	);
+
+	-- Table: users (ผู้ใช้ระบบส่วนกลาง — สสจ./admin สร้างโดย admin เท่านั้น)
+	CREATE TABLE IF NOT EXISTS users (
+		id             BIGSERIAL PRIMARY KEY,
+		cid            VARCHAR(13) NOT NULL UNIQUE,
+		first_name     VARCHAR(100) NOT NULL,
+		last_name      VARCHAR(100) NOT NULL,
+		email          VARCHAR(255) UNIQUE,              -- NULL = login ไม่ได้
+		role           VARCHAR(10) DEFAULT 'user',        -- 'admin' | 'user'
+		is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+		otp_code       VARCHAR(10),
+		otp_expires_at TIMESTAMPTZ,
+		created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
+	-- Table: user_tokens (JWT token ผู้ใช้ — 1 user 1 session)
+	CREATE TABLE IF NOT EXISTS user_tokens (
+		user_id    BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+		token      TEXT NOT NULL,
+		expires_at TIMESTAMPTZ NOT NULL,
+		login_last TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
+	-- admin คนแรก (เปลี่ยน email เป็นของจริงเพื่อ login ผ่าน OTP)
+	INSERT INTO users (cid, first_name, last_name, email, role)
+	VALUES ('0000000000000', 'Admin', 'System', 'admin@example.com', 'admin')
+	ON CONFLICT (cid) DO NOTHING;
 	`
 
 	_, err := db.Exec(context.Background(), schema)
