@@ -9,6 +9,6 @@ services:
     volumes:
       - ./.env_server:/app/.env_server:ro
     ports:
-      - "${PORT:-8080}:8080"
+      - "${PORT:-8095}:${PORT:-8095}" # อ่าน PORT จาก env_file — ใช้ --env-file หรือ .env
     extra_hosts:
       - "host.docker.internal:host-gateway" # ให้ต่อ DB บน host ได้
