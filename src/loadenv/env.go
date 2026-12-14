@@ -7,7 +7,7 @@ import (
 )
 
 func init() {
-	godotenv.Load(".env_server")
+	//godotenv.Load(".env_server")
 	godotenv.Load(".env")
 }
 

@@ -39,6 +39,14 @@ func CreateTables(db *pgxpool.Pool) error {
 		PRIMARY KEY (hosp_code, report_id)
 	);
 
+	-- Table: hospital_params (ค่าตัวแปร {{key}} ใน query ของแต่ละ รพ. เช่น รหัสแผนก)
+	CREATE TABLE IF NOT EXISTS hospital_params (
+		hosp_code TEXT REFERENCES hospitals,
+		key       TEXT,
+		value     TEXT NOT NULL CHECK (value ~ '^[A-Za-z0-9_.,-]+$'),
+		PRIMARY KEY (hosp_code, key)
+	);
+
 	-- Table: users (ผู้ใช้ระบบส่วนกลาง — สสจ./admin สร้างโดย admin เท่านั้น)
 	CREATE TABLE IF NOT EXISTS users (
 		id             BIGSERIAL PRIMARY KEY,

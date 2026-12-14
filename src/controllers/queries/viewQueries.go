@@ -10,10 +10,11 @@ import (
 
 // View — GET /api/queries คืน report list ให้ agent
 func View(c *fiber.Ctx) error {
-	if _, err := middleware.AuthHospital(c); err != nil {
+	code, err := middleware.AuthHospital(c)
+	if err != nil {
 		return c.SendStatus(fiber.StatusUnauthorized)
 	}
-	list, err := service.GetAll()
+	list, err := service.GetAll(code)
 	if err != nil {
 		log.Println(err)
 		return c.SendStatus(fiber.StatusInternalServerError)
