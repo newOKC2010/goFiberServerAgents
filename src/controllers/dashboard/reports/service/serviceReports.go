@@ -1,0 +1,59 @@
+package dashboardReportsService
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+	utils "server/src/controllers/dashboard/reports/utils"
+	conn "server/src/database"
+)
+
+const reportCols = "id, name, description, category, display_type, config, sort_order"
+
+// GetReports — report ที่เปิดใช้ทั้งหมด เรียงตาม sort_order
+func GetReports() ([]utils.Report, error) {
+	rows, err := conn.DB.Query(context.Background(),
+		"SELECT "+reportCols+" FROM reports WHERE active ORDER BY sort_order, id")
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[utils.Report])
+}
+
+// GetReport — report ตัวเดียว (ไม่เจอ = pgx.ErrNoRows)
+func GetReport(id int) (utils.Report, error) {
+	rows, err := conn.DB.Query(context.Background(),
+		"SELECT "+reportCols+" FROM reports WHERE id=$1 AND active", id)
+	if err != nil {
+		return utils.Report{}, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[utils.Report])
+}
+
+// GetResults — ผลล่าสุดของทุก รพ. ที่เปิดใช้ (รพ. ที่ยังไม่ส่งก็อยู่ในรายการ)
+func GetResults(reportID int) ([]utils.Result, error) {
+	rows, err := conn.DB.Query(context.Background(), `
+		SELECT h.code, h.name, r.data, r.updated_at
+		FROM hospitals h
+		LEFT JOIN results r ON r.hosp_code = h.code AND r.report_id = $1
+		WHERE h.active
+		ORDER BY h.code`, reportID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[utils.Result])
+}
+
+// GetHistory — ข้อมูลย้อนหลัง days วัน (hospCode ว่าง = ทุก รพ.)
+func GetHistory(reportID, days int, hospCode string) ([]utils.History, error) {
+	rows, err := conn.DB.Query(context.Background(), `
+		SELECT hosp_code, snap_date::text, data
+		FROM results_daily
+		WHERE report_id = $1 AND snap_date > CURRENT_DATE - $2::int
+		  AND ($3 = '' OR hosp_code = $3)
+		ORDER BY snap_date, hosp_code`, reportID, days, hospCode)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[utils.History])
+}

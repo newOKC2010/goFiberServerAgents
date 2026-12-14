@@ -13,7 +13,7 @@ import (
 // GetAll — report ทั้งหมด โดยแทน {{key}} ด้วยค่าของ รพ. นั้น (ตั้งค่าไม่ครบ = ไม่ส่ง report นั้น)
 func GetAll(code string) ([]utils.Report, error) {
 	rows, err := conn.DB.Query(context.Background(),
-		"SELECT id, query, query_mysql, query_mssql FROM reports")
+		"SELECT id, query, query_mysql, query_mssql FROM reports WHERE active ORDER BY id")
 	if err != nil {
 		return nil, err
 	}

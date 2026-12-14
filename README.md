@@ -41,3 +41,36 @@ INSERT INTO hospital_params (hosp_code, key, value) VALUES
 - **ค่าคงที่** เช่น ช่วงวันที่ตายตัว พิมพ์ลงใน query ได้เลย อยากเปลี่ยนก็แก้ที่ `reports` ที่เดียว มีผลกับทุก รพ. ในรอบถัดไป
 
 ถ้ามีค่ากลางที่ใช้ซ้ำในหลาย report และเปลี่ยนบ่อย ค่อยเพิ่มตารางตัวแปรกลางภายหลังได้
+
+## Dashboard API
+
+อ่านได้ทั้ง role `admin` และ `user` — ส่ง header `Authorization: Bearer <token>`
+
+| Route | คืนอะไร |
+|---|---|
+| `GET /dashboard/reports` | รายการ report ที่เปิดใช้ เรียงตาม `sort_order` (ไม่ส่ง SQL) |
+| `GET /dashboard/reports/:id` | ผลล่าสุดของทุก รพ. — รพ. ที่ยังไม่ส่งจะได้ `data: null` |
+| `GET /dashboard/reports/:id/history?days=30&hosp_code=` | ค่าสุดท้ายของแต่ละวันย้อนหลัง (`days` 1-366, `hosp_code` ไม่ใส่ = ทุก รพ.) |
+| `GET /dashboard/hospitals` | รายชื่อ รพ. พร้อม `last_seen` (agent ติดต่อล่าสุด), `last_result_at`, `report_count` |
+
+### กำหนดวิธีแสดงผลของ report
+
+หน้าเว็บอ่านค่าจากตาราง `reports` — เพิ่ม report ใหม่แล้วขึ้น dashboard เอง ไม่ต้องแก้โค้ด
+
+| column | ความหมาย |
+|---|---|
+| `category` | หมวด เช่น OPD, IPD, ER |
+| `display_type` | `number` \| `table` \| `bar` \| `line` (ค่าเริ่มต้น `table`) |
+| `config` | JSON ตัวเลือกการแสดงผล เช่น `{"value":"total","unit":"คน"}` |
+| `sort_order` | ลำดับการแสดง |
+| `active` | `false` = ไม่ส่งให้ agent และไม่ขึ้น dashboard |
+
+```sql
+UPDATE reports SET category = 'OPD', display_type = 'number',
+  config = '{"value":"total","unit":"คน"}', sort_order = 1
+WHERE id = 1;
+```
+
+### ประวัติย้อนหลัง
+
+ทุกครั้งที่ agent ส่งผล server บันทึกลง `results` (ค่าล่าสุด) และ `results_daily` (วันละ 1 แถวต่อ รพ. ต่อ report — ค่าสุดท้ายของวัน) ประวัติเริ่มเก็บตั้งแต่วันที่ deploy เวอร์ชันนี้

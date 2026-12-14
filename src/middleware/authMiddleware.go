@@ -10,12 +10,12 @@ import (
 	conn "server/src/database"
 )
 
-// AuthHospital — ตรวจ API key และคืน hosp_code (สำหรับ agent)
+// AuthHospital — ตรวจ API key และคืน hosp_code (สำหรับ agent) พร้อมบันทึก last_seen
 func AuthHospital(c *fiber.Ctx) (string, error) {
 	key := c.Get("Authorization")
 	var code string
 	err := conn.DB.QueryRow(context.Background(),
-		"SELECT code FROM hospitals WHERE api_key=$1 AND active", key).Scan(&code)
+		"UPDATE hospitals SET last_seen=now() WHERE api_key=$1 AND active RETURNING code", key).Scan(&code)
 	return code, err
 }
 

@@ -7,4 +7,5 @@ func SetupRoutes(app *fiber.App) {
 	authRoutes(app)
 	statusRoutes(app)
 	usersRoutes(app)
+	dashboardRoutes(app)
 }

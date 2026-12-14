@@ -30,6 +30,18 @@ func CreateTables(db *pgxpool.Pool) error {
 	-- เพิ่ม column ให้ตาราง reports ที่สร้างไว้ก่อนหน้า
 	ALTER TABLE reports ADD COLUMN IF NOT EXISTS query_mssql TEXT;
 
+	-- ข้อมูลสำหรับ dashboard — บอกหน้าเว็บว่าจะจัดกลุ่ม/แสดงผล report นี้ยังไง
+	ALTER TABLE reports
+		ADD COLUMN IF NOT EXISTS description  TEXT,
+		ADD COLUMN IF NOT EXISTS category     TEXT,                           -- หมวด เช่น OPD, IPD, ER
+		ADD COLUMN IF NOT EXISTS display_type TEXT    NOT NULL DEFAULT 'table', -- number | table | bar | line
+		ADD COLUMN IF NOT EXISTS config       JSONB   NOT NULL DEFAULT '{}',    -- ตัวเลือกการแสดงผล เช่น {"value":"total","unit":"คน"}
+		ADD COLUMN IF NOT EXISTS sort_order   INT     NOT NULL DEFAULT 0,
+		ADD COLUMN IF NOT EXISTS active       BOOLEAN NOT NULL DEFAULT TRUE;    -- false = ไม่ส่งให้ agent และไม่ขึ้น dashboard
+
+	-- เวลาล่าสุดที่ agent ของ รพ. ติดต่อเข้ามา
+	ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
+
 	-- Table: results (คำตอบล่าสุดของแต่ละ รพ. ต่อแต่ละ report)
 	CREATE TABLE IF NOT EXISTS results (
 		hosp_code  TEXT REFERENCES hospitals,
@@ -37,6 +49,15 @@ func CreateTables(db *pgxpool.Pool) error {
 		data       JSONB,
 		updated_at TIMESTAMPTZ DEFAULT NOW(),
 		PRIMARY KEY (hosp_code, report_id)
+	);
+
+	-- Table: results_daily (ประวัติย้อนหลัง — ค่าสุดท้ายของแต่ละวัน ต่อ รพ. ต่อ report)
+	CREATE TABLE IF NOT EXISTS results_daily (
+		hosp_code TEXT REFERENCES hospitals,
+		report_id INT  REFERENCES reports,
+		snap_date DATE,
+		data      JSONB,
+		PRIMARY KEY (hosp_code, report_id, snap_date)
 	);
 
 	-- Table: hospital_params (ค่าตัวแปร {{key}} ใน query ของแต่ละ รพ. เช่น รหัสแผนก)
