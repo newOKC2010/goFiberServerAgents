@@ -23,6 +23,20 @@ func FindByCID(cid string) (*int64, error) {
 	return &id, nil
 }
 
+// FindByEmail — หา user จาก email (nil = ไม่พบ)
+func FindByEmail(email string) (*int64, error) {
+	var id int64
+	err := conn.DB.QueryRow(context.Background(),
+		`SELECT id FROM users WHERE email=$1`, email).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
+}
+
 // HospitalExists — รพ. มีอยู่ในระบบไหม (ใช้ตรวจ hosp_code ก่อนสร้าง user)
 func HospitalExists(code string) (bool, error) {
 	var exists bool

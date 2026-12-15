@@ -1,9 +1,11 @@
 package usersCreate
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	handler "server/src/controllers/users/create/handler"
 	service "server/src/controllers/users/create/service"
@@ -59,8 +61,17 @@ func Create(c *fiber.Ctx) error {
 	if row != nil {
 		return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนนี้ถูกใช้งานแล้ว"})
 	}
+	if row, err := service.FindByEmail(req.Email); err != nil {
+		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+	} else if row != nil {
+		return c.Status(409).JSON(utils.Response{Success: false, Message: "อีเมลนี้ถูกใช้งานแล้ว"})
+	}
 
 	if err := service.CreateUser(req); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation — เผื่อซ้ำช่วง race
+			return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนหรืออีเมลนี้ถูกใช้งานแล้ว"})
+		}
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "เพิ่มข้อมูลไม่สำเร็จ"})
 	}
 	return c.Status(201).JSON(utils.Response{Success: true, Message: "เพิ่มข้อมูลผู้ใช้สำเร็จ"})

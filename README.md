@@ -2,13 +2,15 @@
 
 Central API สำหรับระบบรวบรวม report จากโรงพยาบาล — agent ฝั่ง รพ. มาขอรายการ query ที่ `/api/queries` รัน SQL บน HIS ของตัวเอง แล้ว POST ผลกลับมาที่ `/api/results`
 
+> **เขียน SQL ให้ report:** อ่าน [README_SQL.md](README_SQL.md) — สเปกกฎทั้งหมด (SELECT เดี่ยว, `{{key}}`, 3 dialect, output contract) พร้อมตัวอย่างแปลงจริง
+
 ## ตัวแปรใน query (`{{key}}`)
 
 กรณี SQL เหมือนกันทุก รพ. แต่ค่าในเงื่อนไขต่างกัน (เช่น รหัสแผนก) เขียนตัวแปรแบบ `{{key}}` ไว้ใน query แล้วกำหนดค่าแยกราย รพ. — server แทนค่าให้ตอนส่ง `/api/queries` ฝั่ง agent ไม่ต้องทำอะไร
 
 ### วิธีใช้
 
-**1. เขียน query แบบมีตัวแปร**
+**1. เขียน query แบบมีตัวแปร** — ในหน้า "จัดการ report" หรือแก้ SQL ตรง ๆ:
 
 ```sql
 UPDATE reports SET query = 'SELECT COUNT(*) AS total FROM ovst
@@ -16,7 +18,7 @@ UPDATE reports SET query = 'SELECT COUNT(*) AS total FROM ovst
 WHERE id = 1;
 ```
 
-**2. ใส่ค่าของแต่ละ รพ.** ในตาราง `hospital_params`
+**2. ใส่ค่าของแต่ละ รพ.** — หน้า "ตัวแปร report" (กรอกทีเดียวทุก รพ.) หรือปุ่ม "ตัวแปร" ในหน้า "จัดการ รพ." หรือ SQL ตรง ๆ ที่ตาราง `hospital_params`:
 
 ```sql
 INSERT INTO hospital_params (hosp_code, key, value) VALUES
@@ -74,3 +76,56 @@ WHERE id = 1;
 ### ประวัติย้อนหลัง
 
 ทุกครั้งที่ agent ส่งผล server บันทึกลง `results` (ค่าล่าสุด) และ `results_daily` (วันละ 1 แถวต่อ รพ. ต่อ report — ค่าสุดท้ายของวัน) ประวัติเริ่มเก็บตั้งแต่วันที่ deploy เวอร์ชันนี้
+
+## Admin API
+
+จัดการข้อมูลผ่านหน้าเว็บ ไม่ต้องแก้ SQL เอง — ใช้ได้เฉพาะ `role=admin` (ส่ง `Authorization: Bearer <token>`)
+
+### Report — เพิ่ม / แก้ / ลบ
+
+| Route | ทำอะไร |
+|---|---|
+| `GET /admin/reports` | รายการ report ทั้งหมด + SQL 3 dialect + `param_keys` (ตัวแปร `{{key}}` ที่ query ใช้) |
+| `POST /admin/reports` | เพิ่ม report |
+| `PATCH /admin/reports/:id` | แก้ทั้ง record |
+| `DELETE /admin/reports/:id` | ลบ report + ผลใน `results`/`results_daily` ทุก รพ. (transaction เดียว กู้ไม่ได้) |
+
+กฎตอนบันทึก (ผิด → 400):
+
+- **`query` (postgres) บังคับ** — `query_mysql`/`query_mssql` เว้นได้ → เก็บ NULL
+- **ถ้ามี รพ. ใช้ mysql/sqlserver อยู่ → ช่องนั้นห้ามว่าง** เช็คจาก `hospitals.db_type` ทุกครั้งที่ save
+- **SQL ทุกช่องต้องเป็น `SELECT` เดี่ยว ห้ามมี `;`** (กฎเดียวกับ `IsSafeSelect` ที่ agent ใช้ดักอีกชั้นตอนรัน)
+- `display_type` จำกัด `number|table|bar|line`, `config` ต้องเป็น JSON object
+
+### โรงพยาบาล — เพิ่ม / แก้ / api_key
+
+| Route | ทำอะไร |
+|---|---|
+| `POST /admin/hospitals` | เพิ่ม รพ. (code ตัวเลข 5 หลัก) + gen `api_key` ส่งกลับ**ครั้งเดียว** — code ซ้ำ → 409 |
+| `PATCH /admin/hospitals/:code` | แก้ `db_type` (`postgres`/`mysql`/`sqlserver`) หรือ `active` (ระงับ = agent ส่งไม่ได้ + ไม่ขึ้น dashboard) |
+| `POST /admin/hospitals/:code/key` | gen `api_key` ใหม่ทับของเดิม — key เก่าใช้ไม่ได้ทันที |
+
+`api_key` มี UNIQUE index — สอง รพ. ใช้ key เดียวกันไม่ได้
+
+### ตัวแปร `{{key}}` — ตั้งค่าต่อ รพ.
+
+ไม่มี "สร้างตัวแปร" — **key เกิดจาก SQL ของ report เอง** ระบบสแกน `{{key}}` จาก report ที่ `active` แล้วให้กรอกค่าราย รพ.
+
+| Route | ทำอะไร |
+|---|---|
+| `GET /admin/hospitals/:code/params` | key ที่ report ใช้ + ค่าที่ รพ. นี้ตั้งไว้ + ชื่อ report ที่ใช้แต่ละ key |
+| `PUT /admin/hospitals/:code/params` | แทนที่ params ทั้งหมดของ รพ. (key ที่ไม่ส่ง = ลบ) |
+| `GET /admin/params` | ตาราง key × รพ. ทั้งระบบ (หน้าเว็บกรอกทีเดียวทุก รพ.) |
+| `PUT /admin/params` | แทนที่ params ของทุก รพ. ที่ส่งมา — cell ว่าง = ลบ |
+
+กฎ: `value` ผ่าน `^[A-Za-z0-9_.,-]+$` เท่านั้น (ตรงกับ CHECK ของ `hospital_params`) ค่าว่าง = ไม่มีแถว = report ที่ใช้ key นั้นไม่ถูกส่งให้ รพ. นั้น
+
+### ผู้ใช้ — สร้าง / แก้
+
+| Route | ทำอะไร |
+|---|---|
+| `GET /users` | รายชื่อ user (`role=user` เท่านั้น — admin ไม่ขึ้น) |
+| `POST /users` | สร้าง user — CID หรือ email ซ้ำ → 409; `role=user` บังคับเลือก `hosp_code` |
+| `PATCH /users/:id` | แก้ `role`/`is_active`/`hosp_code` — แก้ตัวเองไม่ได้, ปิด user จะลบ token ทิ้ง |
+
+กฎ: `role=user` ต้องมี `hosp_code` เสมอ (สร้างและแก้ก็เช็คสถานะหลัง merge) — user ที่ผูก รพ. เห็นเฉพาะข้อมูล รพ. ตัวเองในทุก dashboard API

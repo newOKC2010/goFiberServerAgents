@@ -95,3 +95,57 @@ func Update(c *fiber.Ctx) error {
 	}
 	return c.JSON(fiber.Map{"success": true, "message": "อัปเดตโรงพยาบาลสำเร็จ"})
 }
+
+// GetParams — GET /admin/hospitals/:code/params ตัวแปรที่ report ใช้ + ค่าที่ รพ. ตั้งไว้
+func GetParams(c *fiber.Ctx) error {
+	params, err := service.GetParams(c.Params("code"))
+	if err != nil {
+		return serverError(c, err)
+	}
+	return c.JSON(params)
+}
+
+// SaveParams — PUT /admin/hospitals/:code/params แทนที่ตัวแปรทั้งหมดของ รพ.
+func SaveParams(c *fiber.Ctx) error {
+	var req utils.SaveParamsRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fail(c, 400, "ข้อมูลไม่ถูกต้อง")
+	}
+	if bad := handler.ValidateParams(req.Params); bad != "" {
+		return fail(c, 400, bad+" ใช้ได้เฉพาะ a-z A-Z 0-9 _ . , -")
+	}
+	found, err := service.SaveParams(c.Params("code"), req.Params)
+	if err != nil {
+		return serverError(c, err)
+	}
+	if !found {
+		return fail(c, 404, "ไม่พบโรงพยาบาล")
+	}
+	return c.JSON(fiber.Map{"success": true, "message": "บันทึกตัวแปรสำเร็จ"})
+}
+
+// GetParamsMatrix — GET /admin/params ตาราง key × รพ. ทั้งหมด
+func GetParamsMatrix(c *fiber.Ctx) error {
+	m, err := service.GetParamsMatrix()
+	if err != nil {
+		return serverError(c, err)
+	}
+	return c.JSON(m)
+}
+
+// SaveParamsMatrix — PUT /admin/params แทนที่ params ทั้งตารางของ รพ. ที่ส่งมา
+func SaveParamsMatrix(c *fiber.Ctx) error {
+	var req utils.SaveMatrixRequest
+	if err := c.BodyParser(&req); err != nil {
+		return fail(c, 400, "ข้อมูลไม่ถูกต้อง")
+	}
+	for _, params := range req.Values {
+		if bad := handler.ValidateParams(params); bad != "" {
+			return fail(c, 400, bad+" ใช้ได้เฉพาะ a-z A-Z 0-9 _ . , -")
+		}
+	}
+	if err := service.SaveMatrix(req.Values); err != nil {
+		return serverError(c, err)
+	}
+	return c.JSON(fiber.Map{"success": true, "message": "บันทึกตัวแปรสำเร็จ"})
+}
