@@ -88,7 +88,19 @@ WHERE main_dep = '{{dep_er}}'
 | `bar` | แถวละแท่ง — `config.value` ชี้ column ตัวเลข (ไม่ใส่ = เดาเอาตัวเลขตัวแรก) |
 | `line` | แสดงกราฟเส้นจาก `results_daily` ย้อนหลัง — `config.value` ชี้ column ตัวเลข |
 
-`config` รูปแบบ: `{"value":"ชื่อ_column","unit":"หน่วย"}` — JSON object เท่านั้น
+`config` เป็น JSON object เท่านั้น — field ที่ใช้ได้:
+
+| field | ใช้กับ | ความหมาย |
+|---|---|---|
+| `value` | ทุกแบบ | ชื่อ column ค่าหลัก/ตัวเลขที่จะโชว์ (ไม่ใส่ = เดาเอาตัวเลขตัวแรก) |
+| `unit` | number/bar/line | หน่วย เช่น `"คน"` `"นาที"` |
+| `columns` | table | `["seg","n_use","avg_min"]` บังคับลำดับคอลัมน์ — **ควรใส่เสมอ** เพราะลำดับดีฟอลต์ตาม JSON key ไม่ตรงกับลำดับใน SELECT |
+| `pivot` | table | ชื่อ column ที่หมุนขึ้นเป็นหัวตาราง → แถว=รพ. คอลัมน์=ค่าใน column นั้น cell=`value` เหมาะเทียบ รพ. ทีละหมวด |
+
+ตัวอย่าง report "เวลารอ OPD 4 ช่วง" ที่คืน `{seg, n_use, avg_min, median_min, p90_min}` หลายแถวต่อ รพ.:
+
+- ตารางทั่วไป: `{"columns":["seg","n_use","avg_min","median_min","p90_min"]}`
+- pivot เทียบ รพ.: `{"pivot":"seg","value":"avg_min"}` → แถว=รพ. คอลัมน์=4 ช่วงเวลา cell=avg_min
 
 ## เวลาที่เลื่อนเอง — อย่า hardcode
 
