@@ -31,7 +31,6 @@ const ADMIN_MENUS = [
       { name: 'จัดการผู้ใช้', path: '/admin/users', icon: 'group_add' },
       { name: 'จัดการ รพ.', path: '/admin/hospitals', icon: 'domain_add' },
       { name: 'จัดการ report', path: '/admin/reports', icon: 'monitoring' },
-      { name: 'ตัวแปร report', path: '/admin/params', icon: 'tune' },
     ],
   },
 ];
