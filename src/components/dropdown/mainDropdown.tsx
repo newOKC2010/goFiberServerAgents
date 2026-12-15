@@ -108,6 +108,7 @@ export default function Dropdown({
           onSelect={handlers.handleSelect}
           onTouchStart={handlers.handleTouchStart}
           onTouchEnd={handlers.handleTouchEnd}
+          anchorRef={dropdownRef}
         />
       </div>
     </div>

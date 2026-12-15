@@ -28,13 +28,16 @@ export const useOutsideClick = (
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      // เมนูที่ render ผ่าน portal (data-dropdown-menu) อยู่นอก ref แต่ไม่นับเป็น outside
+      if (event.target instanceof Element && event.target.closest('[data-dropdown-menu]')) return
       if (dropdownRef.current && event.target instanceof Node && !dropdownRef.current.contains(event.target)) {
         onClose()
       }
     }
 
     const handleScroll = (event: Event) => {
-      // ไม่ปิด dropdown ถ้า scroll ภายใน dropdown
+      // ไม่ปิด dropdown ถ้า scroll ภายใน dropdown (รวมเมนูที่ portaled ออกไป)
+      if (event.target instanceof Element && event.target.closest('[data-dropdown-menu]')) return
       if (dropdownRef.current && event.target instanceof Node && dropdownRef.current.contains(event.target)) {
         return
       }

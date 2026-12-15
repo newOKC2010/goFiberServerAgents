@@ -1,4 +1,4 @@
-import { ReportConfig, Row } from '@/app/dashboard/handler/TYPE';
+import { History, Report, ReportConfig, Row } from '@/app/dashboard/handler/TYPE';
 
 // agent ที่ไม่ติดต่อเข้ามาเกินนี้ถือว่าออฟไลน์
 export const ONLINE_WITHIN_MS = 10 * 60 * 1000;
@@ -55,3 +55,11 @@ export const formatDateTime = (iso: string | null): string =>
 // "2026-12-14" → "14 ธ.ค."
 export const formatDay = (ymd: string): string =>
   new Date(`${ymd}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+
+// รวมค่าของประวัติเป็นจุดรายวัน (ผลรวมทุก รพ. ในแต่ละวัน) เรียงวันที่น้อย→มาก
+export const historyToPoints = (history: History[], report: Report): { date: string; value: number }[] => {
+  const field = pickField(report.config, history.map(h => h.data));
+  const byDate = new Map<string, number>();
+  history.forEach(h => byDate.set(h.snap_date, (byDate.get(h.snap_date) ?? 0) + (rowsValue(h.data, field) ?? 0)));
+  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
+};

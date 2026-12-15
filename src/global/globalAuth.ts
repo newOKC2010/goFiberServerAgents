@@ -25,7 +25,7 @@ function parseTimeToSeconds(time: string): number {
 // token ใน cookie (อ่านได้ proxy ด้วย)
 export class AuthToken {
   private static key = 'auth_token';
-  private static getMaxAge = () => parseTimeToSeconds(process.env.NEXT_PUBLIC_TOKEN_EXPIRE || '30m');
+  private static getMaxAge = () => parseTimeToSeconds(process.env.NEXT_PUBLIC_TOKEN_EXPIRE || '1d');
 
   static store = (token: string) => {
     document.cookie = `${this.key}=${token}; path=/; max-age=${this.getMaxAge()}`;

@@ -1,4 +1,6 @@
 // Dropdown menu container component
+import { useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import SearchInput from '@/components/dropdown/component/dropdownSearch'
 import OptionsList from '@/components/dropdown/component/dropdownOptionList' 
 import { DropdownOption } from '@/components/dropdown/handler/TYPE'
@@ -15,6 +17,7 @@ interface DropdownMenuProps {
   onSelect: (option: DropdownOption) => void
   onTouchStart: (e: React.TouchEvent) => void
   onTouchEnd: (e: React.TouchEvent, option: DropdownOption) => void
+  anchorRef?: React.RefObject<HTMLDivElement | null> // ถ้ามี → render แบบ fixed (ทะลุ overflow ของตาราง/modal)
 }
 
 export default function DropdownMenu({
@@ -28,16 +31,59 @@ export default function DropdownMenu({
   onSearchChange,
   onSelect,
   onTouchStart,
-  onTouchEnd
+  onTouchEnd,
+  anchorRef
 }: DropdownMenuProps) {
+  const isDropdownUp = className.includes('dropdown-up')
+  const [rect, setRect] = useState<DOMRect | null>(null)
+
+  // คำนวณตำแหน่งจากปุ่มตอนเปิด — render นอก DOM tree เพื่อทะลุ overflow
+  useLayoutEffect(() => {
+    if (isOpen && anchorRef?.current) setRect(anchorRef.current.getBoundingClientRect())
+  }, [isOpen, anchorRef])
+
   if (!isOpen) return null
 
-  const isDropdownUp = className.includes('dropdown-up')
+  const menuClass = "w-full bg-white border border-gray-200 rounded-lg shadow-lg " +
+    "animate-in fade-in-0 zoom-in-95 duration-200 touch-manipulation"
+
+  // โหมด fixed: เด้งขึ้นถ้าด้านล่างไม่พอ (list สูงสุด ~260px)
+  if (anchorRef && rect) {
+    const estH = Math.min(260, filteredOptions.length * 48 + (searchable ? 56 : 0))
+    const up = isDropdownUp || (rect.bottom + estH > window.innerHeight && rect.top > estH)
+    return createPortal(
+      <div
+        data-dropdown-menu
+        className={menuClass}
+        style={{
+          position: 'fixed',
+          top: up ? rect.top - estH - 4 : rect.bottom + 4,
+          left: rect.left,
+          width: rect.width,
+          zIndex: 99999,
+          touchAction: 'manipulation',
+          WebkitTapHighlightColor: 'transparent'
+        }}
+      >
+        {searchable && (
+          <SearchInput searchTerm={searchTerm} onChange={onSearchChange} isMobile={isMobile} />
+        )}
+        <OptionsList
+          filteredOptions={filteredOptions}
+          selectedValue={selectedValue}
+          isMobile={isMobile}
+          onSelect={onSelect}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        />
+      </div>,
+      document.body
+    )
+  }
 
   return (
     <div 
-      className="absolute w-full bg-white border border-gray-200 rounded-lg shadow-lg 
-                 animate-in fade-in-0 zoom-in-95 duration-200 touch-manipulation"
+      className={`absolute ${menuClass}`}
       style={{
         top: isDropdownUp ? 'auto' : '100%',
         bottom: isDropdownUp ? '100%' : 'auto',

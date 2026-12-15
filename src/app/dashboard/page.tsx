@@ -27,9 +27,18 @@ const groupByCategory = (reports: Report[]) => {
 export default function DashboardPage() {
   const { data, error, loadedAt, loading, reload } = useAutoLoad(loadOverview);
   const [historyOf, setHistoryOf] = useState<Report | null>(null);
+  const [query, setQuery]         = useState('');
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
   const hospitals = data?.hospitals.filter(h => h.active) ?? [];
   const online    = hospitals.filter(h => isOnline(h.last_seen, loadedAt)).length;
+
+  const q        = query.trim().toLowerCase();
+  const filtered = (data?.reports ?? []).filter(r =>
+    !q || (r.name ?? '').toLowerCase().includes(q) || (r.category ?? '').toLowerCase().includes(q));
+
+  const toggle = (cat: string) =>
+    setCollapsed(prev => { const n = new Set(prev); if (n.has(cat)) n.delete(cat); else n.add(cat); return n; });
 
   return (
     <>
@@ -51,14 +60,44 @@ export default function DashboardPage() {
             { icon: 'sensors',        label: 'กำลังเชื่อมต่อ',    value: `${online} / ${hospitals.length}`, note: 'ติดต่อเข้ามาภายใน 10 นาที' },
           ]} />
 
-          {data.reports.length === 0 && <EmptyState icon="monitoring" text="ยังไม่มีรายงานที่เปิดใช้" />}
+          {data.reports.length > 0 && (
+            <div className="mt-4 mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 md:w-80">
+              <span className="material-symbols-outlined text-lg text-slate-400">search</span>
+              <input
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="ค้นหารายงาน / หมวด"
+                className="w-full bg-transparent text-sm font-light text-slate-900 outline-none placeholder:text-slate-400"
+              />
+              {query && (
+                <button onClick={() => setQuery('')} className="cursor-pointer text-slate-400 hover:text-slate-600">
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              )}
+            </div>
+          )}
 
-          {groupByCategory(data.reports).map(([category, reports]) => (
+          {data.reports.length === 0 && <EmptyState icon="monitoring" text="ยังไม่มีรายงานที่เปิดใช้" />}
+          {data.reports.length > 0 && filtered.length === 0 && <EmptyState icon="search_off" text={`ไม่พบรายงานที่ตรงกับ "${query}"`} />}
+
+          {groupByCategory(filtered).map(([category, reports]) => (
             <section key={category} className="mb-8">
-              <h2 className="text-sm font-medium text-slate-500 mb-3">{category}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {reports.map(r => <ReportCard key={r.id} report={r} onHistory={setHistoryOf} />)}
-              </div>
+              <button
+                onClick={() => toggle(category)}
+                aria-expanded={!collapsed.has(category)}
+                className="mb-3 flex cursor-pointer items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-700"
+              >
+                <span className={`material-symbols-outlined text-base transition-transform ${collapsed.has(category) ? '' : 'rotate-90'}`}>
+                  chevron_right
+                </span>
+                {category}
+                <span className="font-light text-slate-400">({reports.length})</span>
+              </button>
+              {!collapsed.has(category) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {reports.map(r => <ReportCard key={r.id} report={r} onHistory={setHistoryOf} />)}
+                </div>
+              )}
             </section>
           ))}
         </>

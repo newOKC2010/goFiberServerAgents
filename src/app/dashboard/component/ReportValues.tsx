@@ -36,6 +36,38 @@ export function NumberView({ results, field, unit }: { results: Result[]; field:
   );
 }
 
+// แบบกราฟแท่ง: เทียบราย รพ. เรียงมาก→น้อย (ไม่มียอดรวมใหญ่ เน้นเปรียบเทียบ)
+export function BarView({ results, field, unit }: { results: Result[]; field: string | null; unit: string }) {
+  const items = results
+    .map(r => ({ name: hospLabel(r), value: rowsValue(r.data, field) }))
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+  const max = Math.max(1, ...items.map(i => i.value ?? 0));
+
+  return (
+    <ul className="space-y-3.5">
+      {items.map((it, i) => (
+        <li key={it.name}>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-slate-600 truncate">
+              {i === 0 && it.value !== null && <span className="mr-1 text-emerald-600">1</span>}
+              {it.name}
+            </span>
+            {it.value === null
+              ? <span className="shrink-0 text-xs font-light text-slate-400">ยังไม่ส่งข้อมูล</span>
+              : <span className="shrink-0 font-medium text-slate-900">{formatNumber(it.value)}{unit && ` ${unit}`}</span>}
+          </div>
+          <div className="mt-1.5 h-3 rounded-md bg-slate-100 overflow-hidden">
+            <div
+              className={`h-full rounded-md ${i === 0 ? 'bg-emerald-600' : 'bg-emerald-400'}`}
+              style={{ width: `${((it.value ?? 0) / max) * 100}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const MAX_ROWS = 100;
 
 // แบบตาราง: ทุกแถวที่ รพ. ส่งมา นำหน้าด้วยชื่อ รพ.

@@ -4,8 +4,10 @@ import { useCallback } from 'react';
 import { Report } from '@/app/dashboard/handler/TYPE';
 import { pickField, timeAgo } from '@/app/dashboard/handler/handlerData';
 import { useAutoLoad } from '@/app/dashboard/handler/useAutoLoad';
+import { downloadCsv, resultsToCsv } from '@/app/dashboard/handler/handlerCsv';
 import { fetchResults } from '@/app/dashboard/service/serviceDashboard';
-import { NumberView, TableView } from '@/app/dashboard/component/ReportValues';
+import { NumberView, BarView, TableView } from '@/app/dashboard/component/ReportValues';
+import LineView from '@/app/dashboard/component/LineCardView';
 
 interface ReportCardProps {
   report:    Report;
@@ -26,13 +28,24 @@ export default function ReportCard({ report, onHistory }: ReportCardProps) {
           <h3 className="text-base font-medium text-slate-900">{report.name || `Report ${report.id}`}</h3>
           {report.description && <p className="text-xs font-light text-slate-500 mt-0.5">{report.description}</p>}
         </div>
-        <button
-          onClick={() => onHistory(report)}
-          className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-emerald-700 cursor-pointer transition-colors hover:bg-emerald-50"
-        >
-          <span className="material-symbols-outlined text-base">show_chart</span>
-          ย้อนหลัง
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            onClick={() => results && downloadCsv(`report-${report.id}-${new Date().toISOString().slice(0, 10)}.csv`, resultsToCsv(results))}
+            disabled={!results}
+            title="ส่งออก CSV"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 cursor-pointer transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:cursor-default"
+          >
+            <span className="material-symbols-outlined text-base">download</span>
+            CSV
+          </button>
+          <button
+            onClick={() => onHistory(report)}
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-emerald-700 cursor-pointer transition-colors hover:bg-emerald-50"
+          >
+            <span className="material-symbols-outlined text-base">show_chart</span>
+            ย้อนหลัง
+          </button>
+        </div>
       </header>
 
       <div className="flex-1">
@@ -40,11 +53,15 @@ export default function ReportCard({ report, onHistory }: ReportCardProps) {
         {error && !results && <p className="text-sm text-red-600">{error}</p>}
         {results && (report.display_type === 'table'
           ? <TableView results={results} />
-          : <NumberView
-              results={results}
-              field={pickField(report.config, results.map(r => r.data))}
-              unit={report.config.unit ?? ''}
-            />)}
+          : report.display_type === 'bar'
+            ? <BarView results={results} field={pickField(report.config, results.map(r => r.data))} unit={report.config.unit ?? ''} />
+            : report.display_type === 'line'
+              ? <LineView report={report} results={results} />
+              : <NumberView
+                  results={results}
+                  field={pickField(report.config, results.map(r => r.data))}
+                  unit={report.config.unit ?? ''}
+                />)}
       </div>
 
       {results && (

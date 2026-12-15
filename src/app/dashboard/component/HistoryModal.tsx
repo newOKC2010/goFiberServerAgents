@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/components/modal/mainModal';
 import Dropdown from '@/components/dropdown/mainDropdown';
 import { History, Hospital, Report } from '@/app/dashboard/handler/TYPE';
-import { formatDay, formatNumber, pickField, rowsValue } from '@/app/dashboard/handler/handlerData';
+import { formatDay, formatNumber, historyToPoints } from '@/app/dashboard/handler/handlerData';
+import { downloadCsv, historyToCsv } from '@/app/dashboard/handler/handlerCsv';
 import { fetchHistory } from '@/app/dashboard/service/serviceDashboard';
 import LineChart, { Point } from '@/app/dashboard/component/LineChart';
 
@@ -17,19 +18,11 @@ interface HistoryModalProps {
   onClose:   () => void;
 }
 
-// รวมค่าของทุก รพ. ที่เลือกเป็นจุดรายวัน
-const toPoints = (history: History[], report: Report): Point[] => {
-  const field = pickField(report.config, history.map(h => h.data));
-  const byDate = new Map<string, number>();
-  history.forEach(h => byDate.set(h.snap_date, (byDate.get(h.snap_date) ?? 0) + (rowsValue(h.data, field) ?? 0)));
-  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
-};
-
 // ดูข้อมูลย้อนหลังรายวันของ report — เลือกช่วงวันและ รพ. ได้
 export default function HistoryModal({ report, hospitals, onClose }: HistoryModalProps) {
   const [days, setDays]       = useState(30);
   const [hosp, setHosp]       = useState(ALL);
-  const [loaded, setLoaded]   = useState<{ key: string; points: Point[]; error: string } | null>(null);
+  const [loaded, setLoaded]   = useState<{ key: string; history: History[]; points: Point[]; error: string } | null>(null);
 
   const key = report ? `${report.id}:${days}:${hosp}` : '';
 
@@ -37,8 +30,8 @@ export default function HistoryModal({ report, hospitals, onClose }: HistoryModa
     if (!report) return;
     let cancelled = false;
     fetchHistory(report.id, days, hosp === ALL ? '' : hosp)
-      .then(history => { if (!cancelled && history) setLoaded({ key, points: toPoints(history, report), error: '' }); })
-      .catch(e => { if (!cancelled) setLoaded({ key, points: [], error: e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ' }); });
+      .then(history => { if (!cancelled && history) setLoaded({ key, history, points: historyToPoints(history, report), error: '' }); })
+      .catch(e => { if (!cancelled) setLoaded({ key, history: [], points: [], error: e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ' }); });
     return () => { cancelled = true; };
   }, [report, days, hosp, key]);
 
@@ -72,7 +65,25 @@ export default function HistoryModal({ report, hospitals, onClose }: HistoryModa
               </button>
             ))}
           </div>
-          <Dropdown options={options} value={hosp} onChange={setHosp} inModal className="w-56" />
+          <div className="flex items-center gap-1">
+            {/* user ที่ผูก รพ. เห็น รพ. เดียว — ไม่ต้องมีตัวเลือก */}
+            {hospitals.length <= 1 ? (
+              <span className="px-3 py-1.5 text-sm font-light text-slate-600">
+                {hospitals[0]?.name || hospitals[0]?.code || 'ทุกโรงพยาบาล'}
+              </span>
+            ) : (
+              <Dropdown options={options} value={hosp} onChange={setHosp} inModal className="w-56" />
+            )}
+            <button
+              onClick={() => current && downloadCsv(`report-${report?.id}-history-${days}d.csv`, historyToCsv(current.history))}
+              disabled={!current?.points.length}
+              title="ส่งออก CSV"
+              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 cursor-pointer transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:cursor-default"
+            >
+              <span className="material-symbols-outlined text-base">download</span>
+              CSV
+            </button>
+          </div>
         </div>
 
         {!current && <div className="h-48 rounded-xl bg-slate-100 animate-pulse" />}

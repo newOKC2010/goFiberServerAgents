@@ -14,6 +14,8 @@ export const API_ENDPOINTS = {
     HOSPITALS: '/dashboard/hospitals',           // รายชื่อ รพ. + สถานะ agent
   },
   USERS: {
-    CREATE: '/users',  // admin สร้าง user ใหม่
+    LIST:   '/users',                              // admin ดูรายชื่อผู้ใช้
+    CREATE: '/users',                              // admin สร้าง user ใหม่
+    UPDATE: (id: number) => `/users/${id}`,        // admin แก้ role / is_active
   },
 };
