@@ -25,6 +25,8 @@ export interface ReportForm {
   display_type: DisplayType;
   value:        string; // config.value — ชื่อ column ค่าหลัก
   unit:         string; // config.unit — หน่วย
+  columns_text: string; // config.columns — ลำดับคอลัมน์ตาราง คั่นด้วย , (เฉพาะ table)
+  pivot:        string; // config.pivot — ชื่อ column ที่หมุนเป็นคอลัมน์ (เฉพาะ table)
   sort_order:   number;
   active:       boolean;
   query:        string;
@@ -56,6 +58,9 @@ function toBody(f: ReportForm) {
   const config: ReportConfig = {};
   if (f.value.trim()) config.value = f.value.trim();
   if (f.unit.trim())  config.unit  = f.unit.trim();
+  const columns = f.columns_text.split(',').map(s => s.trim()).filter(Boolean);
+  if (columns.length)  config.columns = columns;
+  if (f.pivot.trim())  config.pivot   = f.pivot.trim();
   const orNull = (s: string) => s.trim() === '' ? null : s.trim();
   return {
     name:         f.name.trim(),

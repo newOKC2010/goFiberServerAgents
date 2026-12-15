@@ -31,6 +31,7 @@ export default function AdminReportsPage() {
     const { error: err } = await updateReport(r.id, {
       name: r.name ?? '', description: r.description ?? '', category: r.category ?? '',
       display_type: r.display_type, value: r.config.value ?? '', unit: r.config.unit ?? '',
+      columns_text: (r.config.columns ?? []).join(', '), pivot: r.config.pivot ?? '',
       sort_order: r.sort_order, active: !r.active,
       query: r.query, query_mysql: r.query_mysql ?? '', query_mssql: r.query_mssql ?? '',
     });
@@ -70,7 +71,7 @@ export default function AdminReportsPage() {
       {reports?.length === 0 && <EmptyState icon="monitoring" text="ยังไม่มี report ในระบบ" />}
 
       {!!reports?.length && (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <div className="rounded-2xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500">
               <tr>
@@ -91,7 +92,7 @@ export default function AdminReportsPage() {
                   <tr key={r.id} className={r.active ? '' : 'bg-slate-50/60'}>
                     <td className="px-4 py-3 text-slate-500 tabular-nums">{r.id}</td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900 whitespace-nowrap">{r.name || '-'}</div>
+                      <div className="font-medium text-slate-900 break-words">{r.name || '-'}</div>
                       {r.description && <div className="max-w-56 truncate text-xs font-light text-slate-500" title={r.description}>{r.description}</div>}
                     </td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{r.category || '-'}</td>

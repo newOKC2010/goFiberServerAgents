@@ -6,7 +6,7 @@ import { pickField, timeAgo } from '@/app/dashboard/handler/handlerData';
 import { useAutoLoad } from '@/app/dashboard/handler/useAutoLoad';
 import { downloadCsv, resultsToCsv } from '@/app/dashboard/handler/handlerCsv';
 import { fetchResults } from '@/app/dashboard/service/serviceDashboard';
-import { NumberView, BarView, TableView } from '@/app/dashboard/component/ReportValues';
+import { NumberView, BarView, TableView, PivotView } from '@/app/dashboard/component/ReportValues';
 import LineView from '@/app/dashboard/component/LineCardView';
 
 interface ReportCardProps {
@@ -57,7 +57,9 @@ export default function ReportCard({ report, onHistory, onExpand, bare }: Report
         {loading && <div className="h-32 rounded-xl bg-slate-100 animate-pulse" />}
         {error && !results && <p className="text-sm text-red-600">{error}</p>}
         {results && (report.display_type === 'table'
-          ? <TableView results={results} />
+          ? (report.config.pivot
+              ? <PivotView results={results} config={report.config} />
+              : <TableView results={results} columns={report.config.columns} />)
           : report.display_type === 'bar'
             ? <BarView results={results} field={pickField(report.config, results.map(r => r.data))} unit={report.config.unit ?? ''} />
             : report.display_type === 'line'

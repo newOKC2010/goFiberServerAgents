@@ -18,7 +18,7 @@ export const DISPLAY_OPTIONS: { value: DisplayType; label: string }[] = [
 
 const EMPTY: ReportForm = {
   name: '', description: '', category: '', display_type: 'table',
-  value: '', unit: '', sort_order: 0, active: true,
+  value: '', unit: '', columns_text: '', pivot: '', sort_order: 0, active: true,
   query: '', query_mysql: '', query_mssql: '',
 };
 
@@ -79,6 +79,7 @@ export default function ReportFormModal({ isOpen, onClose, onSaved, initial }: {
       name: initial.name ?? '', description: initial.description ?? '',
       category: initial.category ?? '', display_type: initial.display_type,
       value: initial.config.value ?? '', unit: initial.config.unit ?? '',
+      columns_text: (initial.config.columns ?? []).join(', '), pivot: initial.config.pivot ?? '',
       sort_order: initial.sort_order, active: initial.active,
       query: initial.query, query_mysql: initial.query_mysql ?? '', query_mssql: initial.query_mssql ?? '',
     } : EMPTY);
@@ -127,6 +128,15 @@ export default function ReportFormModal({ isOpen, onClose, onSaved, initial }: {
           <InputText label="ลำดับ" type="number" inputMode="numeric"
             value={form.sort_order} onChange={e => set({ sort_order: Number(e.target.value) || 0 })} maxWidth="full" />
         </div>
+
+        {form.display_type === 'table' && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+            <InputText label="ลำดับคอลัมน์ (เว้นได้)" placeholder="เช่น seg, n_use, avg_min"
+              value={form.columns_text} onChange={e => set({ columns_text: e.target.value })} maxWidth="full" />
+            <InputText label="หมุนตารางด้วย column (เว้นได้)" placeholder="เช่น seg → แถว=รพ. คอลัมน์=ค่า seg"
+              value={form.pivot} onChange={e => set({ pivot: e.target.value })} maxWidth="full" />
+          </div>
+        )}
 
         <SqlArea label="SQL — PostgreSQL" required value={form.query} onChange={v => set({ query: v })}
           hint="บังคับ: ต้องเป็น SELECT เท่านั้น ห้ามมี ; — ใช้ {{key}} เป็นตัวแปรที่แตกต่างกันต่อ รพ." />

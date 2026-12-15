@@ -5,8 +5,10 @@ export type Row = Record<string, unknown>;
 export type DisplayType = 'number' | 'table' | 'bar' | 'line';
 
 export interface ReportConfig {
-  value?: string;  // ชื่อ column ที่เป็นค่าหลัก เช่น "total"
-  unit?:  string;  // หน่วย เช่น "คน"
+  value?:   string;   // ชื่อ column ที่เป็นค่าหลัก เช่น "total"
+  unit?:    string;   // หน่วย เช่น "คน"
+  columns?: string[]; // ลำดับคอลัมน์ในตาราง (ไม่ครบ = ที่เหลือต่อท้าย) — แก้ปัญหาลำดับตาม JSON key
+  pivot?:   string;   // ชื่อ column ที่หมุนเป็นคอลัมน์ — ตารางกลายเป็น รพ. × ค่าใน column นั้น (cell = config.value)
 }
 
 export interface Report {
