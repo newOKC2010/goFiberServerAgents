@@ -14,6 +14,7 @@ func View(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendStatus(fiber.StatusUnauthorized)
 	}
+	c.Set("X-Hosp-Code", code) // บอก agent ว่ากำลังทำงานในฐานะ รพ. ไหน — จับ key วางผิดเครื่องได้
 	list, err := service.GetAll(code)
 	if err != nil {
 		log.Println(err)

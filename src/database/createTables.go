@@ -42,6 +42,9 @@ func CreateTables(db *pgxpool.Pool) error {
 	-- เวลาล่าสุดที่ agent ของ รพ. ติดต่อเข้ามา
 	ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
 
+	-- api_key ห้ามซ้ำ (NULL ได้หลายตัว) — กัน รพ. 2 แห่งใช้ key เดียวกันแล้วส่งข้อมูลทับกันเงียบๆ
+	CREATE UNIQUE INDEX IF NOT EXISTS hospitals_api_key_key ON hospitals(api_key);
+
 	-- Table: results (คำตอบล่าสุดของแต่ละ รพ. ต่อแต่ละ report)
 	CREATE TABLE IF NOT EXISTS results (
 		hosp_code  TEXT REFERENCES hospitals,

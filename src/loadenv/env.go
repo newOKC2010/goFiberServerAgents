@@ -66,7 +66,7 @@ func LoadCORS() CORS {
 	return CORS{
 		Origins:     splitEnv("CORS_ORIGIN", "http://localhost:3000"),
 		Credentials: credentials,
-		Methods:     splitEnv("CORS_METHODS", "GET,POST,PUT,DELETE,OPTIONS"),
+		Methods:     splitEnv("CORS_METHODS", "GET,POST,PUT,PATCH,DELETE,OPTIONS"),
 		Headers:     splitEnv("CORS_ALLOWED_HEADERS", "Content-Type,Authorization"),
 	}
 }
