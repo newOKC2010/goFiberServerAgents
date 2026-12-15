@@ -6,6 +6,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	conn "server/src/database"
 	loadEnv "server/src/loadenv"
+	cors "server/src/middleware/cors"
 	routes "server/src/routes"
 )
 
@@ -18,6 +19,7 @@ func main() {
 	conn.ConnectDB()
 
 	app := fiber.New()
+	cors.CorsConfig(app)
 	routes.SetupRoutes(app)
 
 	log.Printf("Server started on port: %s", port)

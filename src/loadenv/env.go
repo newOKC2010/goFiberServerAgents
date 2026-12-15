@@ -2,6 +2,8 @@ package loadEnv
 
 import (
 	"os"
+	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -47,5 +49,24 @@ func LoadMOPHAlert() MOPHAlertConfig {
 		Method:    os.Getenv("MOPH_ALERT_METHOD"),
 		ClientID:  os.Getenv("MOPH_ALERT_CLIENT_ID"),
 		SecretKey: os.Getenv("MOPH_ALERT_SECRET_KEY"),
+	}
+}
+
+func splitEnv(key, def string) []string {
+	v := os.Getenv(key)
+	if v == "" {
+		v = def
+	}
+	return strings.Split(v, ",")
+}
+
+// LoadCORS — ค่า CORS จาก env (CORS_ORIGIN ว่าง = อนุญาตแค่ localhost:3000)
+func LoadCORS() CORS {
+	credentials, _ := strconv.ParseBool(os.Getenv("CORS_CREDENTIALS"))
+	return CORS{
+		Origins:     splitEnv("CORS_ORIGIN", "http://localhost:3000"),
+		Credentials: credentials,
+		Methods:     splitEnv("CORS_METHODS", "GET,POST,PUT,DELETE,OPTIONS"),
+		Headers:     splitEnv("CORS_ALLOWED_HEADERS", "Content-Type,Authorization"),
 	}
 }
