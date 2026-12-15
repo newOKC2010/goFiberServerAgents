@@ -1,5 +1,4 @@
 .env
-.env_server
 .git
 .gitignore
 *.md

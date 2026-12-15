@@ -7,8 +7,8 @@ services:
     container_name: query-server
     restart: unless-stopped
     volumes:
-      - ./.env_server:/app/.env_server:ro
+      - ./.env:/app/.env:ro
     ports:
-      - "${PORT:-8095}:${PORT:-8095}" # อ่าน PORT จาก env_file — ใช้ --env-file หรือ .env
+      - "${PORT:-8095}:${PORT:-8095}" # compose อ่าน PORT จาก .env ให้อัตโนมัติ
     extra_hosts:
       - "host.docker.internal:host-gateway" # ให้ต่อ DB บน host ได้
