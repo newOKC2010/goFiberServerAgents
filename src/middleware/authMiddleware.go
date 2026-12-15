@@ -45,9 +45,10 @@ func AuthGuard(allowedRoles ...string) fiber.Handler {
 
 		var active bool
 		var dbRole string
+		var hospCode *string
 		if err := conn.DB.QueryRow(context.Background(),
-			`SELECT is_active, COALESCE(role, '') FROM users WHERE id=$1`, claims.ID,
-		).Scan(&active, &dbRole); err != nil {
+			`SELECT is_active, COALESCE(role, ''), hosp_code FROM users WHERE id=$1`, claims.ID,
+		).Scan(&active, &dbRole, &hospCode); err != nil {
 			return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
 		}
 		if !active {
@@ -67,6 +68,20 @@ func AuthGuard(allowedRoles ...string) fiber.Handler {
 		claims.Role = dbRole // ให้ handler ข้างหลังเห็น role จริง
 
 		c.Locals("claims", claims)
+		c.Locals("hosp_code", hospCode) // *string: nil = เห็นทุก รพ.
 		return c.Next()
 	}
+}
+
+// ScopedHospCode — รพ. ที่ user ถูกจำกัดให้เห็น
+// "" = เห็นทุก รพ. (admin เห็นทุก รพ. เสมอ แม้จะผูก hosp_code ไว้)
+// user ที่ hosp_code ว่าง (ข้อมูลผิดกฎ ปกติสร้างไม่ได้) → คืน "-" = ไม่ match รพ. ไหนเลย
+func ScopedHospCode(c *fiber.Ctx) string {
+	if claims, ok := c.Locals("claims").(*authShared.Claims); ok && claims.Role == "admin" {
+		return ""
+	}
+	if code, ok := c.Locals("hosp_code").(*string); ok && code != nil && *code != "" {
+		return *code
+	}
+	return "-"
 }

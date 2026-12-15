@@ -6,6 +6,7 @@ type CreateRequest struct {
 	LastName  string `json:"last_name"`  // required
 	Email     string `json:"email"`      // required: ใช้ login ผ่าน OTP
 	Role      string `json:"role"`       // 'admin' | 'user' (ว่าง = user)
+	HospCode  string `json:"hosp_code"`  // รพ. ที่ user ดูข้อมูลได้ (required ถ้า role=user, admin ไม่สน)
 }
 
 type Response struct {

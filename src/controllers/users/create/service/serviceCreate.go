@@ -23,10 +23,18 @@ func FindByCID(cid string) (*int64, error) {
 	return &id, nil
 }
 
+// HospitalExists — รพ. มีอยู่ในระบบไหม (ใช้ตรวจ hosp_code ก่อนสร้าง user)
+func HospitalExists(code string) (bool, error) {
+	var exists bool
+	err := conn.DB.QueryRow(context.Background(),
+		`SELECT EXISTS(SELECT 1 FROM hospitals WHERE code=$1)`, code).Scan(&exists)
+	return exists, err
+}
+
 func CreateUser(req utils.CreateRequest) error {
 	_, err := conn.DB.Exec(context.Background(),
-		`INSERT INTO users (cid, first_name, last_name, email, role)
-		 VALUES ($1,$2,$3,$4,$5)`,
-		req.CID, req.FirstName, req.LastName, req.Email, req.Role)
+		`INSERT INTO users (cid, first_name, last_name, email, role, hosp_code)
+		 VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))`,
+		req.CID, req.FirstName, req.LastName, req.Email, req.Role, req.HospCode)
 	return err
 }

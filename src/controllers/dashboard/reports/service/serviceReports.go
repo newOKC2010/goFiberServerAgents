@@ -31,13 +31,14 @@ func GetReport(id int) (utils.Report, error) {
 }
 
 // GetResults — ผลล่าสุดของทุก รพ. ที่เปิดใช้ (รพ. ที่ยังไม่ส่งก็อยู่ในรายการ)
-func GetResults(reportID int) ([]utils.Result, error) {
+// hospCode ว่าง = ทุก รพ. / ระบุ = เฉพาะ รพ. นั้น (user ที่ถูกผูก รพ.)
+func GetResults(reportID int, hospCode string) ([]utils.Result, error) {
 	rows, err := conn.DB.Query(context.Background(), `
 		SELECT h.code, h.name, r.data, r.updated_at
 		FROM hospitals h
 		LEFT JOIN results r ON r.hosp_code = h.code AND r.report_id = $1
-		WHERE h.active
-		ORDER BY h.code`, reportID)
+		WHERE h.active AND ($2 = '' OR h.code = $2)
+		ORDER BY h.code`, reportID, hospCode)
 	if err != nil {
 		return nil, err
 	}

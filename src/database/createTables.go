@@ -76,6 +76,7 @@ func CreateTables(db *pgxpool.Pool) error {
 		last_name      VARCHAR(100) NOT NULL,
 		email          VARCHAR(255) UNIQUE,              -- NULL = login ไม่ได้
 		role           VARCHAR(10) DEFAULT 'user',        -- 'admin' | 'user'
+		hosp_code      TEXT REFERENCES hospitals(code),    -- NULL = เห็นทุก รพ. / ระบุ = รพ. นั้นแห่งเดียว
 		is_active      BOOLEAN NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,
@@ -90,6 +91,9 @@ func CreateTables(db *pgxpool.Pool) error {
 		expires_at TIMESTAMPTZ NOT NULL,
 		login_last TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
+
+	-- user ผูกกับ รพ. (NULL = เห็นทุก รพ.) — ใช้จำกัดการมองเห็นของ role 'user'
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS hosp_code TEXT REFERENCES hospitals(code);
 
 	-- admin คนแรก (เปลี่ยน email เป็นของจริงเพื่อ login ผ่าน OTP)
 	INSERT INTO users (cid, first_name, last_name, email, role)

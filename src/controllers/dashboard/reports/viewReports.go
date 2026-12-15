@@ -7,6 +7,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
 	service "server/src/controllers/dashboard/reports/service"
+	mw "server/src/middleware"
 )
 
 // List — GET /dashboard/reports รายการ report ทั้งหมด
@@ -28,7 +29,7 @@ func View(c *fiber.Ctx) error {
 	if err != nil {
 		return fail(c, err)
 	}
-	results, err := service.GetResults(id)
+	results, err := service.GetResults(id, mw.ScopedHospCode(c))
 	if err != nil {
 		return fail(c, err)
 	}
@@ -49,7 +50,12 @@ func History(c *fiber.Ctx) error {
 	if err != nil {
 		return fail(c, err)
 	}
-	history, err := service.GetHistory(id, days, c.Query("hosp_code"))
+	// user ที่ถูกผูก รพ. บังคับเห็นแค่ รพ. ตัวเอง (ข้าม param hosp_code ที่ส่งมา)
+	hospCode := c.Query("hosp_code")
+	if scoped := mw.ScopedHospCode(c); scoped != "" {
+		hospCode = scoped
+	}
+	history, err := service.GetHistory(id, days, hospCode)
 	if err != nil {
 		return fail(c, err)
 	}

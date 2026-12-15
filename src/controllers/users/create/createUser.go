@@ -38,6 +38,20 @@ func Create(c *fiber.Ctx) error {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
 
+	// role user บังคับผูก รพ. — admin ว่างได้ (เห็นทุก รพ. อยู่แล้ว)
+	if req.Role == "user" && req.HospCode == "" {
+		return c.Status(400).JSON(utils.Response{Success: false, Message: "ผู้ใช้ role user ต้องเลือกโรงพยาบาล"})
+	}
+	if req.HospCode != "" {
+		exists, err := service.HospitalExists(req.HospCode)
+		if err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+		}
+		if !exists {
+			return c.Status(400).JSON(utils.Response{Success: false, Message: "ไม่พบโรงพยาบาลรหัส " + req.HospCode})
+		}
+	}
+
 	row, err := service.FindByCID(req.CID)
 	if err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
