@@ -29,6 +29,7 @@ const ADMIN_MENUS = [
     icon: 'admin_panel_settings',
     children: [
       { name: 'จัดการผู้ใช้', path: '/admin/users', icon: 'group_add' },
+      { name: 'จัดการ รพ.', path: '/admin/hospitals', icon: 'domain_add' },
     ],
   },
 ];

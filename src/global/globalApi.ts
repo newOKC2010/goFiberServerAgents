@@ -13,6 +13,11 @@ export const API_ENDPOINTS = {
       `/dashboard/reports/${id}/history?days=${days}&hosp_code=${hospCode}`,
     HOSPITALS: '/dashboard/hospitals',           // รายชื่อ รพ. + สถานะ agent
   },
+  ADMIN: {
+    HOSPITALS:    '/admin/hospitals',                                  // เพิ่ม รพ. + สร้าง api_key
+    HOSPITAL:     (code: string) => `/admin/hospitals/${code}`,        // แก้ db_type / active
+    HOSPITAL_KEY: (code: string) => `/admin/hospitals/${code}/key`,    // สร้าง api_key ใหม่
+  },
   USERS: {
     LIST:   '/users',                              // admin ดูรายชื่อผู้ใช้
     CREATE: '/users',                              // admin สร้าง user ใหม่
