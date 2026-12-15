@@ -5,6 +5,7 @@ import Dropdown from '@/components/dropdown/mainDropdown';
 import PageHeader, { EmptyState, ErrorBanner } from '@/app/dashboard/component/PageHeader';
 import ApiKeyModal, { IssuedKey } from '@/app/admin/hospitals/component/ApiKeyModal';
 import CreateHospitalModal, { DB_OPTIONS } from '@/app/admin/hospitals/component/CreateHospitalModal';
+import ParamsModal from '@/app/admin/hospitals/component/ParamsModal';
 import { DbType, regenerateKey, updateHospital } from '@/app/admin/hospitals/service/serviceHospitals';
 import { Hospital } from '@/app/dashboard/handler/TYPE';
 import { formatDateTime, timeAgo } from '@/app/dashboard/handler/handlerData';
@@ -19,6 +20,7 @@ export default function AdminHospitalsPage() {
   const { data: hospitals, error, loadedAt, loading, reload } = useAutoLoad(fetchHospitals);
   const [showCreate, setShowCreate] = useState(false);
   const [issued, setIssued]         = useState<IssuedKey | null>(null);
+  const [paramsOf, setParamsOf]     = useState<Hospital | null>(null);
   const [busyCode, setBusyCode]     = useState<string | null>(null);
 
   const patch = async (h: Hospital, body: { db_type?: DbType; active?: boolean }) => {
@@ -89,7 +91,7 @@ export default function AdminHospitalsPage() {
                 <th className="px-4 py-3 font-medium">ฐานข้อมูล</th>
                 <th className="px-4 py-3 font-medium">สถานะ</th>
                 <th className="px-4 py-3 font-medium">ติดต่อล่าสุด</th>
-                <th className="px-4 py-3 font-medium text-right">API key</th>
+                <th className="px-4 py-3 font-medium text-right">จัดการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -118,15 +120,26 @@ export default function AdminHospitalsPage() {
                       </button>
                     </td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap" title={formatDateTime(h.last_seen)}>{timeAgo(h.last_seen, loadedAt)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => newKey(h)}
-                        disabled={busy}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 whitespace-nowrap cursor-pointer transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-base">key</span>
-                        สร้าง key ใหม่
-                      </button>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1.5">
+                        <button
+                          onClick={() => setParamsOf(h)}
+                          disabled={busy}
+                          title="ตั้งค่าตัวแปร {{key}} ที่ report ใช้"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 whitespace-nowrap cursor-pointer transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-base">tune</span>
+                          ตัวแปร
+                        </button>
+                        <button
+                          onClick={() => newKey(h)}
+                          disabled={busy}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 whitespace-nowrap cursor-pointer transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-base">key</span>
+                          สร้าง key ใหม่
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -142,6 +155,7 @@ export default function AdminHospitalsPage() {
         onCreated={key => { setShowCreate(false); setIssued(key); reload(); }}
       />
       <ApiKeyModal issued={issued} onClose={() => setIssued(null)} />
+      <ParamsModal key={paramsOf?.code ?? 'none'} hospital={paramsOf} onClose={() => setParamsOf(null)} />
     </>
   );
 }

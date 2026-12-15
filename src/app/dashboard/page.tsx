@@ -9,6 +9,7 @@ import PageHeader, { EmptyState, ErrorBanner } from '@/app/dashboard/component/P
 import StatTiles from '@/app/dashboard/component/StatTiles';
 import ReportCard from '@/app/dashboard/component/ReportCard';
 import HistoryModal from '@/app/dashboard/component/HistoryModal';
+import { Modal } from '@/components/modal/mainModal';
 
 const NO_CATEGORY = 'ทั่วไป';
 
@@ -27,6 +28,7 @@ const groupByCategory = (reports: Report[]) => {
 export default function DashboardPage() {
   const { data, error, loadedAt, loading, reload } = useAutoLoad(loadOverview);
   const [historyOf, setHistoryOf] = useState<Report | null>(null);
+  const [expanded, setExpanded]   = useState<Report | null>(null);
   const [query, setQuery]         = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
@@ -95,13 +97,29 @@ export default function DashboardPage() {
               </button>
               {!collapsed.has(category) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {reports.map(r => <ReportCard key={r.id} report={r} onHistory={setHistoryOf} />)}
+                  {reports.map(r => <ReportCard key={r.id} report={r} onHistory={setHistoryOf} onExpand={setExpanded} />)}
                 </div>
               )}
             </section>
           ))}
         </>
       )}
+
+      {/* คลิกที่การ์ด → ขยายดูใหญ่ใน modal (กด "ย้อนหลัง" ในนี้จะปิดตัวขยายแล้วเปิด modal ย้อนหลังแทน) */}
+      <Modal
+        isOpen={!!expanded}
+        onClose={() => setExpanded(null)}
+        title={expanded?.name || 'รายงาน'}
+        wrapperClassName="max-w-5xl"
+      >
+        {expanded && (
+          <ReportCard
+            report={expanded}
+            onHistory={r => { setExpanded(null); setHistoryOf(r); }}
+            bare
+          />
+        )}
+      </Modal>
 
       <HistoryModal report={historyOf} hospitals={hospitals} onClose={() => setHistoryOf(null)} />
     </>

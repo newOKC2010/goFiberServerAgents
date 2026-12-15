@@ -38,3 +38,21 @@ export const regenerateKey = (code: string) =>
 
 export const updateHospital = (code: string, patch: { db_type?: DbType; active?: boolean }) =>
   send('PATCH', API_ENDPOINTS.ADMIN.HOSPITAL(code), patch);
+
+// ─── ตัวแปร {{key}} ของ รพ. ────────────────────────────────────
+
+export interface ParamItem {
+  key:     string;
+  value:   string;   // '' = ยังไม่ได้ตั้ง → report ที่ใช้จะไม่ถูกส่งให้ agent
+  used_by: string[]; // ชื่อ report ที่ใช้ {{key}} นี้ (ว่าง = ไม่มี report ใช้แล้ว)
+}
+
+export const fetchParams = async (code: string): Promise<ParamItem[] | null> => {
+  const res = await apiFetch(`${API_BASE_URL}${API_ENDPOINTS.ADMIN.HOSPITAL_PARAMS(code)}`);
+  if (!res || !res.ok) return null;
+  return res.json();
+};
+
+// แทนที่ params ทั้งหมด — key ที่ไม่ส่งไปจะถูกลบ
+export const saveParams = (code: string, params: Record<string, string>) =>
+  send('PUT', API_ENDPOINTS.ADMIN.HOSPITAL_PARAMS(code), { params });

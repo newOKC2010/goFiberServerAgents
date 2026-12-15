@@ -17,6 +17,10 @@ export const API_ENDPOINTS = {
     HOSPITALS:    '/admin/hospitals',                                  // เพิ่ม รพ. + สร้าง api_key
     HOSPITAL:     (code: string) => `/admin/hospitals/${code}`,        // แก้ db_type / active
     HOSPITAL_KEY: (code: string) => `/admin/hospitals/${code}/key`,    // สร้าง api_key ใหม่
+    HOSPITAL_PARAMS: (code: string) => `/admin/hospitals/${code}/params`, // ตัวแปร {{key}} ของ รพ.
+    PARAMS:         '/admin/params',                                     // ตาราง ตัวแปร × รพ. ทั้งระบบ
+    REPORTS:      '/admin/reports',                                    // รายการ report + เพิ่ม
+    REPORT:       (id: number) => `/admin/reports/${id}`,              // แก้ / ลบ report
   },
   USERS: {
     LIST:   '/users',                              // admin ดูรายชื่อผู้ใช้
