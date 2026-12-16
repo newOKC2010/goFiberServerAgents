@@ -6,36 +6,61 @@ import Dropdown from '@/components/dropdown/mainDropdown';
 import { History, Hospital, Report } from '@/app/dashboard/handler/TYPE';
 import { formatDay, formatNumber, historyToPoints } from '@/app/dashboard/handler/handlerData';
 import { downloadCsv, historyToCsv } from '@/app/dashboard/handler/handlerCsv';
-import { fetchHistory } from '@/app/dashboard/service/serviceDashboard';
+import { fetchHistoryRange } from '@/app/dashboard/service/serviceDashboard';
 import LineChart, { Point } from '@/app/dashboard/component/LineChart';
+import HeaderFiltersDateRange from '@/components/dataPicker/headerFiltersDateRange';
+import { formatAPIDate } from '@/components/dataPicker/handler/datePickerHandlers';
 
-const DAY_OPTIONS = [7, 30, 90];
 const ALL = 'all';
+const MAX_DAYS = 366;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// เรียกได้เฉพาะใน event handler/effect — Date.now ห้ามอยู่ในทาง render
+export const daysAgo = (n: number) => formatAPIDate(new Date(Date.now() - n * DAY_MS));
+
+// ตรวจช่วงวันที่ก่อนค้นหา — คืนข้อความ error ('' = ผ่าน) ฝั่ง server ตรวจซ้ำอีกชั้น
+const validateRange = (from: string, to: string): string => {
+  if (!from || !to) return 'กรุณาเลือกวันที่เริ่มต้นและสิ้นสุด';
+  if (from > to) return 'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด';
+  if (to > daysAgo(0)) return 'วันที่สิ้นสุดต้องไม่เกินวันนี้';
+  if ((Date.parse(to) - Date.parse(from)) / DAY_MS > MAX_DAYS) return `เลือกช่วงได้ไม่เกิน ${MAX_DAYS} วัน`;
+  return '';
+};
 
 interface HistoryModalProps {
-  report:    Report | null; // null = ปิด
-  hospitals: Hospital[];
-  onClose:   () => void;
+  report:       Report | null; // null = ปิด
+  hospitals:    Hospital[];
+  defaultRange: { from: string; to: string }; // คำนวณตอนกดปุ่ม (Date.now เรียกตอน render ไม่ได้)
+  onClose:      () => void;
 }
 
-// ดูข้อมูลย้อนหลังรายวันของ report — เลือกช่วงวันและ รพ. ได้
-export default function HistoryModal({ report, hospitals, onClose }: HistoryModalProps) {
-  const [days, setDays]       = useState(30);
-  const [hosp, setHosp]       = useState(ALL);
-  const [loaded, setLoaded]   = useState<{ key: string; history: History[]; points: Point[]; error: string } | null>(null);
+// ดูข้อมูลย้อนหลังรายวันของ report — เลือกช่วงวันที่ + รพ. แล้วกดค้นหา
+export default function HistoryModal({ report, hospitals, defaultRange, onClose }: HistoryModalProps) {
+  // query = เงื่อนไขที่ค้นหาอยู่ / form = ที่กำลังแก้ ยังไม่มีผลจนกดค้นหา
+  const [query, setQuery]       = useState(() => ({ ...defaultRange, hosp: ALL }));
+  const [form, setForm]         = useState(query);
+  const [rangeError, setError]  = useState('');
+  const [loaded, setLoaded]     = useState<{ key: string; history: History[]; points: Point[]; error: string } | null>(null);
 
-  const key = report ? `${report.id}:${days}:${hosp}` : '';
+  const key = report ? `${report.id}:${query.from}:${query.to}:${query.hosp}` : '';
+
+  const setRange = (patch: Partial<typeof form>) => { setForm(f => ({ ...f, ...patch })); setError(''); };
+  const search = () => {
+    const err = validateRange(form.from, form.to); // อ่าน Date.now ได้เพราะรันใน event handler
+    setError(err);
+    if (!err) setQuery(form);
+  };
 
   useEffect(() => {
     if (!report) return;
     let cancelled = false;
-    fetchHistory(report.id, days, hosp === ALL ? '' : hosp)
+    fetchHistoryRange(report.id, query.from, query.to, query.hosp === ALL ? '' : query.hosp)
       .then(history => { if (!cancelled && history) setLoaded({ key, history, points: historyToPoints(history, report), error: '' }); })
       .catch(e => { if (!cancelled) setLoaded({ key, history: [], points: [], error: e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ' }); });
     return () => { cancelled = true; };
-  }, [report, days, hosp, key]);
+  }, [report, query, key]);
 
-  const current = loaded?.key === key ? loaded : null; // ผลของตัวเลือกปัจจุบันเท่านั้น
+  const current = loaded?.key === key ? loaded : null; // ผลของเงื่อนไขที่ค้นหาล่าสุดเท่านั้น
   const unit    = report?.config.unit ?? '';
   const options = [
     { value: ALL, label: 'ทุกโรงพยาบาล' },
@@ -47,43 +72,44 @@ export default function HistoryModal({ report, hospitals, onClose }: HistoryModa
       isOpen={!!report}
       onClose={onClose}
       title={report?.name || 'ข้อมูลย้อนหลัง'}
-      wrapperClassName="max-w-2xl"
+      wrapperClassName="max-w-4xl"
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex rounded-lg border border-slate-200 overflow-hidden" role="group" aria-label="ช่วงเวลา">
-            {DAY_OPTIONS.map(d => (
-              <button
-                key={d}
-                onClick={() => setDays(d)}
-                aria-pressed={days === d}
-                className={`px-3 py-1.5 text-sm cursor-pointer transition-colors ${
-                  days === d ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {d} วัน
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
+        <div className="space-y-3">
+          <HeaderFiltersDateRange
+            startDate={form.from}
+            endDate={form.to}
+            onStartDateChange={from => setRange({ from })}
+            onEndDateChange={to => setRange({ to })}
+          />
+          <div className="flex flex-wrap items-center gap-3">
             {/* user ที่ผูก รพ. เห็น รพ. เดียว — ไม่ต้องมีตัวเลือก */}
             {hospitals.length <= 1 ? (
-              <span className="px-3 py-1.5 text-sm font-light text-slate-600">
+              <span className="flex-1 px-3 py-3 text-sm font-light text-slate-600">
                 {hospitals[0]?.name || hospitals[0]?.code || 'ทุกโรงพยาบาล'}
               </span>
             ) : (
-              <Dropdown options={options} value={hosp} onChange={setHosp} inModal className="w-56" />
+              <Dropdown options={options} value={form.hosp} onChange={hosp => setRange({ hosp })} inModal className="w-56" />
             )}
             <button
-              onClick={() => current && downloadCsv(`report-${report?.id}-history-${days}d.csv`, historyToCsv(current.history))}
+              onClick={search}
+              disabled={!form.from || !form.to}
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white cursor-pointer transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-lg">search</span>
+              ค้นหา
+            </button>
+            <button
+              onClick={() => current && downloadCsv(`report-${report?.id}-history-${query.from}_${query.to}.csv`, historyToCsv(current.history))}
               disabled={!current?.points.length}
               title="ส่งออก CSV"
-              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 cursor-pointer transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:cursor-default"
+              className="flex items-center gap-1 rounded-lg px-2 py-3 text-xs text-slate-500 cursor-pointer transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:cursor-default"
             >
               <span className="material-symbols-outlined text-base">download</span>
               CSV
             </button>
           </div>
+          {rangeError && <p role="alert" className="text-sm text-red-600">{rangeError}</p>}
         </div>
 
         {!current && <div className="h-48 rounded-xl bg-slate-100 animate-pulse" />}

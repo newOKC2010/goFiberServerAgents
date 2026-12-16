@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Go Query",
-  description: "ระบบดูข้อมูล Query",
+  title: "ระบบรายงานข้อมูลรวม",
+  description: "ระบบรายงานข้อมูลรวม",
 };
 
 export default function RootLayout({

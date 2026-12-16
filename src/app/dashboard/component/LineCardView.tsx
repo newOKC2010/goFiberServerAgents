@@ -32,13 +32,13 @@ export default function LineView({ report, results }: { report: Report; results:
       </div>
 
       {loading && !history ? (
-        <div className="h-[110px] animate-pulse rounded-lg bg-slate-100" />
+        <div className="h-[180px] animate-pulse rounded-lg bg-slate-100" />
       ) : error ? (
         <p className="py-6 text-center text-sm font-light text-slate-400">{error}</p>
       ) : points.length === 0 ? (
         <p className="py-6 text-center text-sm font-light text-slate-400">ยังไม่มีข้อมูลย้อนหลัง</p>
       ) : (
-        <LineChart points={points} unit={report.config.unit ?? ''} />
+        <LineChart points={points} unit={report.config.unit ?? ''} height={180} />
       )}
 
       {/* รวมทุก รพ. จากข้อมูลย้อนหลัง — ด้านล่างโชว์ค่าล่าสุดราย รพ. แบบย่อ */}

@@ -11,6 +11,8 @@ export const API_ENDPOINTS = {
     REPORT:    (id: number) => `/dashboard/reports/${id}`,          // ผลล่าสุดของทุก รพ.
     HISTORY:   (id: number, days = 30, hospCode = '') =>
       `/dashboard/reports/${id}/history?days=${days}&hosp_code=${hospCode}`,
+    HISTORY_RANGE: (id: number, from: string, to: string, hospCode = '') =>
+      `/dashboard/reports/${id}/history?from=${from}&to=${to}&hosp_code=${hospCode}`,
     HOSPITALS: '/dashboard/hospitals',           // รายชื่อ รพ. + สถานะ agent
   },
   ADMIN: {

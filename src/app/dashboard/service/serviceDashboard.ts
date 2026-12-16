@@ -20,5 +20,8 @@ export const fetchResults = async (reportId: number) =>
 export const fetchHistory = async (reportId: number, days: number, hospCode = '') =>
   (await getJson<{ data: History[] }>(API_ENDPOINTS.DASHBOARD.HISTORY(reportId, days, hospCode)))?.data ?? null;
 
+export const fetchHistoryRange = async (reportId: number, from: string, to: string, hospCode = '') =>
+  (await getJson<{ data: History[] }>(API_ENDPOINTS.DASHBOARD.HISTORY_RANGE(reportId, from, to, hospCode)))?.data ?? null;
+
 export const fetchHospitals = async () =>
   (await getJson<{ data: Hospital[] }>(API_ENDPOINTS.DASHBOARD.HOSPITALS))?.data ?? null;

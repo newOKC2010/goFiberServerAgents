@@ -8,7 +8,7 @@ import { fetchHospitals, fetchReports } from '@/app/dashboard/service/serviceDas
 import PageHeader, { EmptyState, ErrorBanner } from '@/app/dashboard/component/PageHeader';
 import StatTiles from '@/app/dashboard/component/StatTiles';
 import ReportCard from '@/app/dashboard/component/ReportCard';
-import HistoryModal from '@/app/dashboard/component/HistoryModal';
+import HistoryModal, { daysAgo } from '@/app/dashboard/component/HistoryModal';
 import { Modal } from '@/components/modal/mainModal';
 
 const NO_CATEGORY = 'ทั่วไป';
@@ -28,7 +28,15 @@ const groupByCategory = (reports: Report[]) => {
 export default function DashboardPage() {
   const { data, error, loadedAt, loading, reload } = useAutoLoad(loadOverview);
   const [historyOf, setHistoryOf] = useState<Report | null>(null);
+  const [histRange, setHistRange] = useState({ from: '', to: '' });
   const [expanded, setExpanded]   = useState<Report | null>(null);
+
+  // ค่าเริ่มต้น = 30 วันล่าสุด — คำนวณตอนกดปุ่มเท่านั้น (Date.now ห้ามอยู่ในทาง render)
+  const openHistory = (r: Report) => {
+    setExpanded(null);
+    setHistRange({ from: daysAgo(29), to: daysAgo(0) });
+    setHistoryOf(r);
+  };
   const [query, setQuery]         = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
@@ -97,7 +105,7 @@ export default function DashboardPage() {
               </button>
               {!collapsed.has(category) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {reports.map(r => <ReportCard key={r.id} report={r} onHistory={setHistoryOf} onExpand={setExpanded} />)}
+                  {reports.map(r => <ReportCard key={r.id} report={r} onHistory={openHistory} onExpand={setExpanded} />)}
                 </div>
               )}
             </section>
@@ -115,13 +123,13 @@ export default function DashboardPage() {
         {expanded && (
           <ReportCard
             report={expanded}
-            onHistory={r => { setExpanded(null); setHistoryOf(r); }}
+            onHistory={openHistory}
             bare
           />
         )}
       </Modal>
 
-      <HistoryModal report={historyOf} hospitals={hospitals} onClose={() => setHistoryOf(null)} />
+      <HistoryModal key={historyOf?.id} report={historyOf} hospitals={hospitals} defaultRange={histRange} onClose={() => setHistoryOf(null)} />
     </>
   );
 }
