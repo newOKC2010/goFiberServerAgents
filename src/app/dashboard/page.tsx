@@ -34,7 +34,7 @@ export default function DashboardPage() {
   // ค่าเริ่มต้น = 30 วันล่าสุด — คำนวณตอนกดปุ่มเท่านั้น (Date.now ห้ามอยู่ในทาง render)
   const openHistory = (r: Report) => {
     setExpanded(null);
-    setHistRange({ from: daysAgo(29), to: daysAgo(0) });
+    setHistRange({ from: daysAgo(6), to: daysAgo(0) });
     setHistoryOf(r);
   };
   const [query, setQuery]         = useState('');
