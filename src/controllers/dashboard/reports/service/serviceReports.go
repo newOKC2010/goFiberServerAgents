@@ -45,14 +45,14 @@ func GetResults(reportID int, hospCode string) ([]utils.Result, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[utils.Result])
 }
 
-// GetHistory — ข้อมูลย้อนหลัง days วัน (hospCode ว่าง = ทุก รพ.)
-func GetHistory(reportID, days int, hospCode string) ([]utils.History, error) {
+// GetHistory — ข้อมูลย้อนหลังช่วง from..to (YYYY-MM-DD รวมหัวท้าย, hospCode ว่าง = ทุก รพ.)
+func GetHistory(reportID int, from, to, hospCode string) ([]utils.History, error) {
 	rows, err := conn.DB.Query(context.Background(), `
 		SELECT hosp_code, snap_date::text, data
 		FROM results_daily
-		WHERE report_id = $1 AND snap_date > CURRENT_DATE - $2::int
-		  AND ($3 = '' OR hosp_code = $3)
-		ORDER BY snap_date, hosp_code`, reportID, days, hospCode)
+		WHERE report_id = $1 AND snap_date BETWEEN $2::date AND $3::date
+		  AND ($4 = '' OR hosp_code = $4)
+		ORDER BY snap_date, hosp_code`, reportID, from, to, hospCode)
 	if err != nil {
 		return nil, err
 	}

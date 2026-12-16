@@ -19,7 +19,7 @@ func Save(c *fiber.Ctx) error {
 	if err := c.BodyParser(&r); err != nil {
 		return c.SendStatus(fiber.StatusBadRequest)
 	}
-	if err := service.Save(code, r.ReportID, r.Data); err != nil {
+	if err := service.Save(code, r.ReportID, r.Data, r.SnapDate); err != nil {
 		log.Println(err)
 		return c.SendStatus(fiber.StatusInternalServerError)
 	}
