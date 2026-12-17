@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/components/modal/mainModal';
 import Dropdown from '@/components/dropdown/mainDropdown';
 import { History, Hospital, Report } from '@/app/dashboard/handler/TYPE';
-import { formatDay, formatNumber, historyToPoints } from '@/app/dashboard/handler/handlerData';
+import { formatDay, formatNumber, historyToMatrix, historyToPoints } from '@/app/dashboard/handler/handlerData';
 import { downloadCsv, historyToCsv } from '@/app/dashboard/handler/handlerCsv';
 import { fetchHistoryRange } from '@/app/dashboard/service/serviceDashboard';
 import LineChart, { Point } from '@/app/dashboard/component/LineChart';
+import HistoryMatrix from '@/app/dashboard/component/HistoryMatrix';
 import HeaderFiltersDateRange from '@/components/dataPicker/headerFiltersDateRange';
 import { formatAPIDate } from '@/components/dataPicker/handler/datePickerHandlers';
 
@@ -62,6 +63,8 @@ export default function HistoryModal({ report, hospitals, defaultRange, onClose 
 
   const current = loaded?.key === key ? loaded : null; // ผลของเงื่อนไขที่ค้นหาล่าสุดเท่านั้น
   const unit    = report?.config.unit ?? '';
+  // report แบบตาราง → เมทริกซ์ หมวด × วันที่ (ถ้าไม่มี column หมวดจริง ๆ จะ null แล้วใช้ตารางวันธรรมดา)
+  const matrix  = current && report?.display_type === 'table' ? historyToMatrix(current.history, report) : null;
   const options = [
     { value: ALL, label: 'ทุกโรงพยาบาล' },
     ...hospitals.map(h => ({ value: h.code, label: h.name || h.code })),
@@ -121,6 +124,8 @@ export default function HistoryModal({ report, hospitals, defaultRange, onClose 
         {current && current.points.length > 0 && (
           <>
             <LineChart points={current.points} unit={unit} />
+            {matrix && <HistoryMatrix matrix={matrix} unit={unit} />}
+            {!matrix && (
             <div className="max-h-48 overflow-auto rounded-xl border border-slate-200">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
@@ -139,6 +144,7 @@ export default function HistoryModal({ report, hospitals, defaultRange, onClose 
                 </tbody>
               </table>
             </div>
+            )}
           </>
         )}
       </div>
