@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./.env:/app/.env:ro
+      - ./agent_dist:/app/agent_dist   # exe ที่ upload ผ่าน /admin/agent — ต้อง chown 1000:1000 บน host
     ports:
       - "${PORT:-8095}:${PORT:-8095}" # compose อ่าน PORT จาก .env ให้อัตโนมัติ
     extra_hosts:
