@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	adminAgent "server/src/controllers/admin/agent"
 	adminHospitals "server/src/controllers/admin/hospitals"
 	adminReports "server/src/controllers/admin/reports"
 	mw "server/src/middleware"
@@ -25,4 +26,7 @@ func adminRoutes(app *fiber.App) {
 	a.Post("/reports", adminReports.Create)       // เพิ่ม report (เช็ค IsSafeSelect)
 	a.Patch("/reports/:id", adminReports.Update)  // แก้ report ทั้ง record
 	a.Delete("/reports/:id", adminReports.Delete) // ลบ report + ผลลัพธ์ย้อนหลัง
+
+	a.Get("/agent", adminAgent.Info)    // release exe ล่าสุดที่ upload ไว้
+	a.Post("/agent", adminAgent.Upload) // upload exe เวอร์ชันใหม่ (agent ทุก รพ. จะดึงไปอัปเดตตัวเอง)
 }

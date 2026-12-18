@@ -23,5 +23,8 @@ func Save(c *fiber.Ctx) error {
 		log.Println(err)
 		return c.SendStatus(fiber.StatusInternalServerError)
 	}
+	if err := service.SaveVersion(code, r.AgentVersion); err != nil {
+		log.Println(err) // บันทึกเวอร์ชันไม่ได้ — ไม่ให้กระทบผลลัพธ์หลัก
+	}
 	return c.SendStatus(fiber.StatusOK)
 }

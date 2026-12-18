@@ -13,7 +13,7 @@ import (
 func GetHospitals(hospCode string) ([]utils.Hospital, error) {
 	rows, err := conn.DB.Query(context.Background(), `
 		SELECT h.code, h.name, h.db_type, COALESCE(h.active, FALSE), h.last_seen,
-		       MAX(r.updated_at), COUNT(r.report_id)
+		       MAX(r.updated_at), COUNT(r.report_id), h.agent_version
 		FROM hospitals h
 		LEFT JOIN (results r JOIN reports p ON p.id = r.report_id AND p.active)
 		       ON r.hosp_code = h.code

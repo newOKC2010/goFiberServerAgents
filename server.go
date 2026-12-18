@@ -18,7 +18,7 @@ func main() {
 
 	conn.ConnectDB()
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{BodyLimit: 64 << 20}) // 64MB — รองรับ upload agent.exe
 	cors.CorsConfig(app)
 	routes.SetupRoutes(app)
 

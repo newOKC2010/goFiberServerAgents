@@ -42,6 +42,18 @@ func CreateTables(db *pgxpool.Pool) error {
 	-- เวลาล่าสุดที่ agent ของ รพ. ติดต่อเข้ามา
 	ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
 
+	-- เวอร์ชัน agent ที่ รพ. รันอยู่ (agent แนบมากับทุกครั้งที่ส่งผลลัพธ์)
+	ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS agent_version TEXT;
+
+	-- Table: agent_release (exe ล่าสุดที่ agent จะมาเช็ค/ดึงไปอัปเดตตัวเอง — เก็บแถวเดียว)
+	CREATE TABLE IF NOT EXISTS agent_release (
+		id          INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+		version     TEXT NOT NULL,
+		sha256      TEXT NOT NULL,
+		path        TEXT NOT NULL,
+		uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
 	-- api_key ห้ามซ้ำ (NULL ได้หลายตัว) — กัน รพ. 2 แห่งใช้ key เดียวกันแล้วส่งข้อมูลทับกันเงียบๆ
 	CREATE UNIQUE INDEX IF NOT EXISTS hospitals_api_key_key ON hospitals(api_key);
 

@@ -31,3 +31,13 @@ func Save(code string, reportID int, data json.RawMessage, snapDate string) erro
 		code, reportID, data, snapDate)
 	return err
 }
+
+// SaveVersion — บันทึกเวอร์ชัน agent ที่ รพ. รันอยู่ (ว่าง = agent รุ่นเก่า ไม่แตะค่าเดิม)
+func SaveVersion(code, version string) error {
+	if version == "" {
+		return nil
+	}
+	_, err := conn.DB.Exec(context.Background(),
+		"UPDATE hospitals SET agent_version=$2 WHERE code=$1", code, version)
+	return err
+}

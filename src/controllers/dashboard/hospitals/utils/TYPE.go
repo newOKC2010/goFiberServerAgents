@@ -11,4 +11,5 @@ type Hospital struct {
 	LastSeen     *time.Time `json:"last_seen"`      // agent ติดต่อเข้ามาล่าสุด
 	LastResultAt *time.Time `json:"last_result_at"` // ส่งผลสำเร็จล่าสุด
 	ReportCount  int        `json:"report_count"`   // จำนวน report ที่เคยส่งผล
+	AgentVersion *string    `json:"agent_version"`  // เวอร์ชัน agent ที่รันอยู่ (null = รุ่นเก่า/ไม่เคยส่ง)
 }
