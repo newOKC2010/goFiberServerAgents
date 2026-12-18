@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
     PARAMS:         '/admin/params',                                     // ตาราง ตัวแปร × รพ. ทั้งระบบ
     REPORTS:      '/admin/reports',                                    // รายการ report + เพิ่ม
     REPORT:       (id: number) => `/admin/reports/${id}`,              // แก้ / ลบ report
+    AGENT:        '/admin/agent',                                      // release exe ล่าสุด + upload เวอร์ชันใหม่
   },
   USERS: {
     LIST:   '/users',                              // admin ดูรายชื่อผู้ใช้

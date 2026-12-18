@@ -46,6 +46,7 @@ export default function HospitalsPage() {
                 <th className="px-4 py-3 font-medium">โรงพยาบาล</th>
                 <th className="px-4 py-3 font-medium">ฐานข้อมูล</th>
                 <th className="px-4 py-3 font-medium">สถานะ</th>
+                <th className="px-4 py-3 font-medium">agent</th>
                 <th className="px-4 py-3 font-medium">ติดต่อล่าสุด</th>
                 <th className="px-4 py-3 font-medium">ส่งผลล่าสุด</th>
                 <th className="px-4 py-3 font-medium text-right">รายงานที่ส่ง</th>
@@ -58,6 +59,7 @@ export default function HospitalsPage() {
                   <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{h.name || '-'}</td>
                   <td className="px-4 py-3 text-slate-600">{DB_LABEL[h.db_type] ?? h.db_type}</td>
                   <td className="px-4 py-3"><StatusBadge active={h.active} online={isOnline(h.last_seen, loadedAt)} /></td>
+                  <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{h.agent_version ?? '-'}</td>
                   <td className="px-4 py-3 text-slate-600 whitespace-nowrap" title={formatDateTime(h.last_seen)}>{timeAgo(h.last_seen, loadedAt)}</td>
                   <td className="px-4 py-3 text-slate-600 whitespace-nowrap" title={formatDateTime(h.last_result_at)}>{timeAgo(h.last_result_at, loadedAt)}</td>
                   <td className="px-4 py-3 text-right text-slate-900">{h.report_count}</td>

@@ -43,4 +43,5 @@ export interface Hospital {
   last_seen:      string | null;
   last_result_at: string | null;
   report_count:   number;
+  agent_version:  string | null; // เวอร์ชัน agent ที่ รพ. รันอยู่ (null = รุ่นเก่า/ไม่เคยส่ง)
 }

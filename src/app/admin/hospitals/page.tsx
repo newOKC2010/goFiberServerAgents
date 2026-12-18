@@ -6,6 +6,7 @@ import PageHeader, { EmptyState, ErrorBanner } from '@/app/dashboard/component/P
 import ApiKeyModal, { IssuedKey } from '@/app/admin/hospitals/component/ApiKeyModal';
 import CreateHospitalModal, { DB_OPTIONS } from '@/app/admin/hospitals/component/CreateHospitalModal';
 import ParamsModal from '@/app/admin/hospitals/component/ParamsModal';
+import AgentUploadModal from '@/app/admin/hospitals/component/AgentUploadModal';
 import { DbType, regenerateKey, updateHospital } from '@/app/admin/hospitals/service/serviceHospitals';
 import { Hospital } from '@/app/dashboard/handler/TYPE';
 import { formatDateTime, timeAgo } from '@/app/dashboard/handler/handlerData';
@@ -21,6 +22,7 @@ export default function AdminHospitalsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [issued, setIssued]         = useState<IssuedKey | null>(null);
   const [paramsOf, setParamsOf]     = useState<Hospital | null>(null);
+  const [showAgent, setShowAgent]   = useState(false);
   const [busyCode, setBusyCode]     = useState<string | null>(null);
 
   const patch = async (h: Hospital, body: { db_type?: DbType; active?: boolean }) => {
@@ -68,7 +70,15 @@ export default function AdminHospitalsPage() {
       <PageHeader title="จัดการโรงพยาบาล" subtitle="เพิ่มโรงพยาบาล สร้าง API key สำหรับ agent หรือระงับการส่งข้อมูล" loadedAt={loadedAt} onReload={reload} />
       <ErrorBanner message={error} />
 
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex justify-end gap-2">
+        <button
+          onClick={() => setShowAgent(true)}
+          title="อัปโหลด agent.exe เวอร์ชันใหม่ — รพ. จะอัปเดตตัวเองอัตโนมัติ"
+          className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-slate-50"
+        >
+          <span className="material-symbols-outlined text-lg">upload</span>
+          อัปโหลด agent
+        </button>
         <button
           onClick={() => setShowCreate(true)}
           className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white cursor-pointer transition-colors hover:bg-emerald-700"
@@ -90,6 +100,7 @@ export default function AdminHospitalsPage() {
                 <th className="px-4 py-3 font-medium">โรงพยาบาล</th>
                 <th className="px-4 py-3 font-medium">ฐานข้อมูล</th>
                 <th className="px-4 py-3 font-medium">สถานะ</th>
+                <th className="px-4 py-3 font-medium">agent</th>
                 <th className="px-4 py-3 font-medium">ติดต่อล่าสุด</th>
                 <th className="px-4 py-3 font-medium text-right">จัดการ</th>
               </tr>
@@ -119,6 +130,7 @@ export default function AdminHospitalsPage() {
                         {h.active ? 'เปิดใช้งาน' : 'ระงับแล้ว'}
                       </button>
                     </td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{h.agent_version ?? '-'}</td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap" title={formatDateTime(h.last_seen)}>{timeAgo(h.last_seen, loadedAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">
@@ -155,6 +167,7 @@ export default function AdminHospitalsPage() {
         onCreated={key => { setShowCreate(false); setIssued(key); reload(); }}
       />
       <ApiKeyModal issued={issued} onClose={() => setIssued(null)} />
+      <AgentUploadModal isOpen={showAgent} onClose={() => setShowAgent(false)} />
       <ParamsModal key={paramsOf?.code ?? 'none'} hospital={paramsOf} onClose={() => setParamsOf(null)} />
     </>
   );
