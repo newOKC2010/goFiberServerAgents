@@ -18,13 +18,14 @@ func RateLimitByEmail(maxRequests int, duration time.Duration) fiber.Handler {
 			return c.Status(400).JSON(fiber.Map{"success": false, "message": "ไม่พบ email"})
 		}
 
+		key := body.Email + "|" + c.Path() // แยกถังต่อ path — request-otp ไม่กิน limit ของ verify-otp
 		now := time.Now()
 
 		globalLock.Lock()
-		lim, exists := emailLimits[body.Email]
+		lim, exists := emailLimits[key]
 		if !exists {
 			lim = &UserRateLimit{count: 0, resetTime: now.Add(duration)}
-			emailLimits[body.Email] = lim
+			emailLimits[key] = lim
 		}
 		globalLock.Unlock()
 

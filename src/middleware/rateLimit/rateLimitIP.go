@@ -11,14 +11,14 @@ import (
 
 func RateLimitByIP(maxRequests int, duration time.Duration) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		ip := getRealIP(c)
+		key := getRealIP(c) + "|" + c.Path() // แยกถังต่อ path — ไม่ให้ traffic route อื่นมากิน limit
 		now := time.Now()
 
 		globalLock.Lock()
-		lim, exists := ipLimits[ip]
+		lim, exists := ipLimits[key]
 		if !exists {
 			lim = &UserRateLimit{count: 0, resetTime: now.Add(duration)}
-			ipLimits[ip] = lim
+			ipLimits[key] = lim
 		}
 		globalLock.Unlock()
 
@@ -30,7 +30,7 @@ func RateLimitByIP(maxRequests int, duration time.Duration) fiber.Handler {
 			lim.resetTime = now.Add(duration)
 		}
 		if lim.count >= maxRequests {
-			log.Printf("Rate limit IP: %s path=%s", ip, c.Path())
+			log.Printf("Rate limit IP: %s path=%s", getRealIP(c), c.Path())
 			return c.Status(429).JSON(fiber.Map{
 				"success": false,
 				"message": fmt.Sprintf("เกินขีดจำกัด %d ครั้งต่อ %v", maxRequests, duration),
